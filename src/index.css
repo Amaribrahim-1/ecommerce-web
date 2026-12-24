@@ -1,0 +1,114 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource-variable/instrument-sans';
+@import '@fontsource-variable/bricolage-grotesque';
+
+/* One light theme. The variant is declared so the `dark:` classes inside the
+   shadcn components stay off instead of following the operating system. */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+  --font-heading: 'Bricolage Grotesque Variable', 'Instrument Sans Variable', sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-saffron: var(--saffron);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+/* Shop-front palette: petrol paint, a saffron awning, cool white walls. */
+:root {
+  --background: #f7faf9;
+  --foreground: #13231f;
+  --card: #ffffff;
+  --card-foreground: #13231f;
+  --popover: #ffffff;
+  --popover-foreground: #13231f;
+  --primary: #0f4c44;
+  --primary-hover: #0a3832;
+  --primary-foreground: #ffffff;
+  --secondary: #e3eeeb;
+  --secondary-foreground: #0f4c44;
+  --muted: #ecf2f0;
+  --muted-foreground: #52635e;
+  --accent: #e3eeeb;
+  --accent-foreground: #0f4c44;
+  --saffron: #f2b632;
+  --destructive: #b3261e;
+  --border: #d5e0dc;
+  --input: #a9bbb5;
+  --ring: #1f7a6d;
+  --radius: 0.625rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* The awning: the store's one decorative element. Striped cloth with a
+   scalloped lower edge, one scallop per stripe. */
+@utility awning {
+  --stripe: 1.75rem;
+  height: 1.75rem;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--saffron) 0 var(--stripe),
+    var(--primary) var(--stripe) calc(var(--stripe) * 2)
+  );
+  mask:
+    linear-gradient(#000 0 0) top / 100% 50% no-repeat,
+    radial-gradient(
+        circle at 50% 0,
+        #000 calc(var(--stripe) / 2 - 0.5px),
+        transparent calc(var(--stripe) / 2)
+      )
+      0 50% / var(--stripe) 50% repeat-x;
+  mask-position:
+    top,
+    0 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
