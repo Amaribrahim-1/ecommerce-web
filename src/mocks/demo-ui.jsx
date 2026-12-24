@@ -1,0 +1,51 @@
+import { FlaskConicalIcon } from 'lucide-react';
+import { DEMO_PASSWORD } from './db';
+import { isDemo } from './demo-mode';
+
+// Development only: every use is behind import.meta.env.DEV, so none of this
+// is in a production build.
+const accounts = [
+  ['Customer', 'customer@demo.test'],
+  ['Admin', 'admin@demo.test'],
+  ['Catalog manager', 'catalog@demo.test'],
+  ['Order operator', 'orders@demo.test'],
+];
+
+export function DemoBanner() {
+  if (!isDemo()) return null;
+  return (
+    <p className="flex items-center justify-center gap-2 bg-saffron px-4 py-1.5 text-center text-sm font-medium text-foreground">
+      <FlaskConicalIcon className="size-4 shrink-0" aria-hidden="true" />
+      Demo data: the API is not running. Start it, then reload.
+    </p>
+  );
+}
+
+export function DemoAccounts() {
+  if (!isDemo()) return null;
+  return (
+    <section className="mt-8 rounded-lg border border-dashed border-input p-4 text-sm">
+      <h2 className="font-semibold">Demo accounts</h2>
+      <p className="text-muted-foreground">
+        Password for all: <code className="text-foreground">{DEMO_PASSWORD}</code>
+      </p>
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+        {accounts.map(([role, email]) => (
+          <div key={email} className="contents">
+            <dt className="text-muted-foreground">{role}</dt>
+            <dd>{email}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+export function DemoResetLink() {
+  if (!isDemo()) return null;
+  return (
+    <p className="mt-6 rounded-lg border border-dashed border-input p-4 text-sm">
+      The demo sends no email. If the account exists, its link is in the browser console.
+    </p>
+  );
+}
