@@ -28,7 +28,7 @@ The store and the staff dashboard for the API in `../E-Commerce`. The user is le
 
 ## API facts
 
-- Base URL `http://localhost:3000/api/v1` by default, from `VITE_API_URL`. CORS allows `http://localhost:5173`, so the dev port is fixed (`strictPort`).
+- Base URL `http://localhost:3000/api/v1` by default, from `VITE_API_URL`. CORS allows `http://localhost:5173`, so the dev port is fixed (`strictPort`). On this machine the backend runs on port 4000, set in `.env.local` (gitignored).
 - Success: `{ status: "success", data, meta? }`. Error: `{ status: "fail" | "error", message, details? }`, where `details` is `[{ location, path, message }]` for form fields.
 - `401` = drop the session. `403` = wrong role, or a deactivated account at login. `404` = also "not yours". `409` = conflict. `429` = rate limited (auth routes: 10 requests per 15 minutes per route by default).
 - Money is integer **piasters**. Dates are UTC ISO strings, shown in Africa/Cairo.

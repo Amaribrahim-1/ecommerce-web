@@ -27,7 +27,7 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 - Field errors from the API appear under the right field. `401`, `403` and `429` each get a clear message.
 - Staff land on the dashboard and customers on the store; neither can open the other's pages by typing the URL.
 
-**State (2026-12-24):** built, and every line above was checked in Chrome at phone and desktop width, but only on the demo API because the backend was off. Left: go through the same list once on the real API, then tick F1.
+**State (2026-12-24):** built. The customer side of the list was checked in Chrome on the real API (the `429` message with a simulated answer, to keep the login limit free). Left on the real API: a staff login landing on the dashboard, and the link in a real reset email. Both work on the demo API. Tick F1 after that.
 
 ## F2 Store and cart
 
