@@ -10,6 +10,7 @@ The backend is the source of truth. This file holds what the frontend needs but 
 | `GET /admin/audit-logs` | Only `actorId` is returned, and there is no "get user by id" endpoint. | Shows the role and the id. | Return the actor's name with each entry. |
 | `GET /admin/products` | No search by title or SKU. | Filters by category and visibility only. | Add `q`, if the catalog grows. |
 | Admin categories | There is no staff list, and the public list has active categories only. A category that was hidden cannot be found again to show it. | Can hide a category; cannot list hidden ones. | Add `GET /admin/categories`. |
+| Auth routes, `429` | `Retry-After` is sent, but CORS does not expose it, so the browser hides it from the page. | Always says "wait 15 minutes". | Add `exposedHeaders: ['Retry-After']` to the `cors()` options in `app.js`. |
 
 ## Known limits (no change needed)
 

@@ -60,3 +60,9 @@ React, Vite, React Router, TanStack Query, Tailwind CSS, shadcn/ui, React Hook F
 - **Vite SPA, not Next.js:** most screens are behind a login, and the API is already a separate server. A Next server in between would also make every login come from one IP for the backend's rate limiter.
 - **English UI, left to right:** the product search index uses English word rules.
 - **Token in `localStorage`, behind one module:** there is no refresh token, so keeping it in memory would log the user out on every reload, and `sessionStorage` would do it in every new tab. Cost: an XSS bug could read it, so never render raw HTML. The token lives one day by default.
+- **Demo API when the backend is off (development only):** `src/mocks/start.js` checks `/health` at startup. If nothing answers, MSW answers instead, a yellow bar says so, and the data and session use their own storage keys. `VITE_DEMO=on|off` forces it. When an F1 endpoint changes in the backend, change `src/mocks/handlers.js` too.
+- **The store is called Dukkan.** Petrol, saffron, one awning motif; tokens live in `src/index.css`. Light theme only.
+- **Staff are kept out of the whole store, not only the account pages.** `/` sends them to `/dashboard`; anything else shows a 403 page. To see the store as a shopper, log out.
+- **Forms validate on submit, then on change; never on blur.** An error that appears on blur moves the submit button away from the click.
+- **Private queries use `userKey(userId, ...)`** (`src/features/auth/api.js`), so one account never sees another's cache.
+- **Checks:** `npm run lint`, `npm test`, `npm run test:e2e` (demo API, port 5199, the installed Chrome, desktop and phone).
