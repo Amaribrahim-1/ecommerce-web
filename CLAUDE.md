@@ -5,7 +5,11 @@ The store and the staff dashboard for the API in `../E-Commerce`. The user is le
 ## How we work
 
 - You are the **implementer and the owner**, not a mentor. The "do not write code" rules of the backend repo do not apply here.
-- **Decide, do not ask.** The user only opens `http://localhost:5173` in Chrome and says whether they like the result. Ask only when you are blocked by something only they can do (a secret, an account, a change in the backend).
+- **Never ask the user anything, and never stop halfway to wait for a yes or no.** They open the chat only when the task is finished, look at `http://localhost:5173` in Chrome, and say whether they like it. A question means hours of nothing.
+  - Unclear? Choose what a senior frontend engineer would choose and continue.
+  - Blocked by something only the user can do (a secret, an account, the backend is off or lacks an endpoint)? Use a mock for that part, finish everything else, and list it at the end.
+  - A command was refused? Do not try to get around it. Find another normal way or skip that step, and say so at the end.
+  - This covers frontend decisions inside this folder. It is not permission to delete the user's work, change the backend, push, or publish anything.
 - Record a decision in one line under "Decisions" below when a later session needs it.
 - Talk to the user in casual **Egyptian Arabic**, short, technical terms in English. Code, comments, commits and files are in **English**.
 - At the end of a task: say what to open and what to click, what was not checked, and any new row in `docs/api-gaps.md` that needs a backend change.
