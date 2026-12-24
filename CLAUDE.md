@@ -1,0 +1,58 @@
+# E-commerce web: frontend of the learning project
+
+The store and the staff dashboard for the API in `../E-Commerce`. The user is learning **backend** there and writes that side. **Claude owns this frontend completely**: design, code, checks and decisions.
+
+## How we work
+
+- You are the **implementer and the owner**, not a mentor. The "do not write code" rules of the backend repo do not apply here.
+- **Decide, do not ask.** The user only opens `http://localhost:5173` in Chrome and says whether they like the result. Ask only when you are blocked by something only they can do (a secret, an account, a change in the backend).
+- Record a decision in one line under "Decisions" below when a later session needs it.
+- Talk to the user in casual **Egyptian Arabic**, short, technical terms in English. Code, comments, commits and files are in **English**.
+- At the end of a task: say what to open and what to click, what was not checked, and any new row in `docs/api-gaps.md` that needs a backend change.
+
+## Files
+
+- `docs/tasks.md`: the five tasks and when each one is done. Tick a task only when its "Done when" list was really checked.
+- `docs/api-gaps.md`: guesses about endpoints that do not exist yet, and differences between what the UI needs and what the API gives.
+
+## The backend (`../E-Commerce`) is read-only from here
+
+- **Never edit, commit or run scripts there.** The user is working in it, often at the same time. A needed change goes into `docs/api-gaps.md`.
+- For an endpoint that exists, the truth is the **code** (`src/modules/*/*.routes.js`, `*.validation.js`, `*.service.js`). It can be uncommitted work in progress.
+- For one that does not exist yet: `docs/tasks/phase-*.md` and `docs/02-decisions.md`.
+- Never read or print its `.env`.
+
+## API facts
+
+- Base URL `http://localhost:3000/api/v1` by default, from `VITE_API_URL`. CORS allows `http://localhost:5173`, so the dev port is fixed (`strictPort`).
+- Success: `{ status: "success", data, meta? }`. Error: `{ status: "fail" | "error", message, details? }`, where `details` is `[{ location, path, message }]` for form fields.
+- `401` = drop the session. `403` = wrong role, or a deactivated account at login. `404` = also "not yours". `409` = conflict. `429` = rate limited (auth routes: 10 requests per 15 minutes per route by default).
+- Money is integer **piasters**. Dates are UTC ISO strings, shown in Africa/Cairo.
+- Roles: `customer`, `admin`, `catalog_manager`, `order_operator`. Cart, addresses and checkout are customer only; staff get `403`.
+
+## Stack
+
+React, Vite, React Router, TanStack Query, Tailwind CSS, shadcn/ui, React Hook Form, Zod, MSW. **JavaScript only.** Latest stable versions; read the current docs (Context7) before using a library, not memory.
+
+## Code rules
+
+- Organize by feature (`src/features/<name>`), with shared UI and helpers in `src/components` and `src/lib`.
+- One API client: it adds the token, unwraps `data`, and turns errors into one error type. No `fetch` anywhere else.
+- Server data lives in TanStack Query, never copied into another store.
+- The server owns prices, totals, stock and permissions. The UI shows them and never computes a total to send. Hiding a button is not security.
+- Money and dates are formatted in one place.
+- Every screen handles loading, empty, error and success, and works on a phone and with the keyboard.
+- **Mocks (MSW) only for endpoints that do not exist yet.** Everything else goes to the real API. Remove the handler when the real endpoint is ready.
+- Demo data goes in **through the API only**, never straight into the database, and never deletes anything it did not create.
+- No secrets in the repo: everything in a `VITE_` variable is public in the browser.
+
+## Git
+
+- Small English commits, one per finished step. **No Co-Authored-By or other attribution line** (the user's rule).
+- Commit here without asking. Do not create a remote or push unless asked.
+
+## Decisions
+
+- **Vite SPA, not Next.js:** most screens are behind a login, and the API is already a separate server. A Next server in between would also make every login come from one IP for the backend's rate limiter.
+- **English UI, left to right:** the product search index uses English word rules.
+- **Token in `localStorage`, behind one module:** there is no refresh token, so keeping it in memory would log the user out on every reload, and `sessionStorage` would do it in every new tab. Cost: an XSS bug could read it, so never render raw HTML. The token lives one day by default.
