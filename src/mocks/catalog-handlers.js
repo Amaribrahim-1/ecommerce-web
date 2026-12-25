@@ -1,12 +1,7 @@
 import { z } from 'zod';
-import { Failure, handle, ok, readQuery } from './core';
+import { Failure, handle, ok, pageOf, pagination, positiveInt, readQuery } from './core';
 
 // Follows the public side of the backend's catalog module.
-const positiveInt = z.coerce.number().int().min(1);
-const pagination = {
-  page: positiveInt.default(1),
-  limit: positiveInt.overwrite((limit) => Math.min(limit, 100)).default(20),
-};
 const categoriesQuerySchema = z.object(pagination);
 const productsQuerySchema = z
   .object({
@@ -31,11 +26,6 @@ const productsQuerySchema = z
   });
 
 const onlyActive = (items) => items.filter((item) => item.isActive);
-
-function pageOf(items, { page, limit }) {
-  const meta = { page, limit, total: items.length, totalPages: Math.ceil(items.length / limit) };
-  return { items: items.slice((page - 1) * limit, page * limit), meta };
-}
 
 // The purchasable rule: product, category and at least one variant are active.
 function listedProducts(db) {

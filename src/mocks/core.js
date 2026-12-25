@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw/http';
+import { z } from 'zod';
 import { API_URL } from '@/lib/config';
 import { loadDb, saveDb } from './db';
 
@@ -30,7 +31,41 @@ export const readBody = async (request, schema) =>
 export const readQuery = (request, schema) =>
   check('query', Object.fromEntries(new URL(request.url).searchParams), schema);
 
-export function authenticate(request, db, { customerOnly = false } = {}) {
+export const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, { error: 'Must be a valid id' });
+
+export const readParams = (params, ...names) =>
+  check('params', params, z.object(Object.fromEntries(names.map((name) => [name, objectId]))));
+
+// The pagination of every list.
+export const positiveInt = z.coerce.number().int().min(1);
+export const pagination = {
+  page: positiveInt.default(1),
+  limit: positiveInt.overwrite((limit) => Math.min(limit, 100)).default(20),
+};
+
+export function pageOf(items, { page, limit }) {
+  const meta = { page, limit, total: items.length, totalPages: Math.ceil(items.length / limit) };
+  return { items: items.slice((page - 1) * limit, page * limit), meta };
+}
+
+// Staff lists show the newest first.
+export const newestFirst = (items) =>
+  items.toReversed().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+// A PATCH body: a value sets the field, null removes it.
+export function mergePatch(target, changes) {
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === null) delete target[key];
+    else if (value !== undefined) target[key] = value;
+  }
+}
+
+export const omit = (object, ...keys) =>
+  Object.fromEntries(Object.entries(object).filter(([key]) => !keys.includes(key)));
+
+export const publicUser = (user) => omit(user, 'passwordHash');
+
+export function authenticate(request, db, { roles } = {}) {
   const header = request.headers.get('authorization');
   if (!header?.startsWith('Bearer ')) {
     throw new Failure(401, 'You are not logged in. Please log in to get access.');
@@ -41,7 +76,7 @@ export function authenticate(request, db, { customerOnly = false } = {}) {
   if (!user.isActive) {
     throw new Failure(401, 'This account is no longer available. Please log in again.');
   }
-  if (customerOnly && user.role !== 'customer') {
+  if (roles && !roles.includes(user.role)) {
     throw new Failure(403, 'You do not have permission to perform this action.');
   }
   return user;

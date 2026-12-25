@@ -56,7 +56,7 @@ function readCart(db, userId) {
 const handleCart = (method, path, change) =>
   handle(method, path, async (info) => {
     const { request, db } = info;
-    const user = authenticate(request, db, { customerOnly: true });
+    const user = authenticate(request, db, { roles: ['customer'] });
     const lines = db.carts[user._id] ?? [];
     const line = lines.find(({ variantId }) => variantId === info.params.variantId);
     if (info.params.variantId && !line) throw new Failure(404, 'Item not found in your cart');

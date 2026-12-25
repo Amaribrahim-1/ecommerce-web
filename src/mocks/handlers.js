@@ -1,6 +1,8 @@
+import { adminHandlers } from './admin-handlers';
 import { cartHandlers } from './cart-handlers';
+import { catalogAdminHandlers } from './catalog-admin-handlers';
 import { catalogHandlers } from './catalog-handlers';
-import { authenticate, Failure, handle, ok, readBody } from './core';
+import { authenticate, Failure, handle, mergePatch, ok, publicUser, readBody } from './core';
 import { hash, newId, randomHex } from './db';
 import {
   changePasswordRequestSchema,
@@ -12,9 +14,6 @@ import {
   resetPasswordRequestSchema,
   updateAddressRequestSchema,
 } from './schemas';
-
-const publicUser = (user) =>
-  Object.fromEntries(Object.entries(user).filter(([key]) => key !== 'passwordHash'));
 
 function issueToken(db, user) {
   const token = `demo-${randomHex(16)}`;
@@ -40,6 +39,8 @@ export const handlers = [
   handle('get', '/health', () => ok(null)),
   ...catalogHandlers,
   ...cartHandlers,
+  ...catalogAdminHandlers,
+  ...adminHandlers,
 
   handle(
     'post',
@@ -148,11 +149,11 @@ export const handlers = [
   }),
 
   handle('get', '/users/me/addresses', ({ request, db }) =>
-    ok({ addresses: authenticate(request, db, { customerOnly: true }).addresses }),
+    ok({ addresses: authenticate(request, db, { roles: ['customer'] }).addresses }),
   ),
 
   handle('post', '/users/me/addresses', async ({ request, db }) => {
-    const user = authenticate(request, db, { customerOnly: true });
+    const user = authenticate(request, db, { roles: ['customer'] });
     const fields = await readBody(request, createAddressRequestSchema);
     if (user.addresses.length >= 10) throw new Failure(409, 'You can save at most 10 addresses');
     const address = { _id: newId(), ...fields, isDefault: user.addresses.length === 0 };
@@ -161,19 +162,16 @@ export const handlers = [
   }),
 
   handle('patch', '/users/me/addresses/:addressId', async ({ request, params, db }) => {
-    const user = authenticate(request, db, { customerOnly: true });
+    const user = authenticate(request, db, { roles: ['customer'] });
     const { isDefault, ...fields } = await readBody(request, updateAddressRequestSchema);
     const address = findAddress(user, params.addressId);
-    for (const [key, value] of Object.entries(fields)) {
-      if (value === null) delete address[key];
-      else if (value !== undefined) address[key] = value;
-    }
+    mergePatch(address, fields);
     if (isDefault) for (const item of user.addresses) item.isDefault = item === address;
     return ok({ address });
   }),
 
   handle('delete', '/users/me/addresses/:addressId', ({ request, params, db }) => {
-    const user = authenticate(request, db, { customerOnly: true });
+    const user = authenticate(request, db, { roles: ['customer'] });
     const address = findAddress(user, params.addressId);
     user.addresses = user.addresses.filter((item) => item !== address);
     if (address.isDefault && user.addresses.length > 0) user.addresses[0].isDefault = true;
