@@ -26,7 +26,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/lib/api-client.js', 'src/mocks/**', 'tests/**'],
+    files: ['src/lib/api-client.js', 'src/mocks/**', 'scripts/**', 'tests/**'],
     rules: { 'no-restricted-globals': 'off' },
   },
   {
@@ -38,7 +38,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['*.config.js', 'tests/**'],
+    files: ['*.config.js', 'scripts/**', 'tests/**'],
     languageOptions: { globals: globals.node },
   },
   prettier,
