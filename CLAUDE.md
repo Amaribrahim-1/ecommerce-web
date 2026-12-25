@@ -69,4 +69,8 @@ React, Vite, React Router, TanStack Query, Tailwind CSS, shadcn/ui, React Hook F
 - **Guests have no cart.** "Add to cart" sends them to login; they press it again after. Nothing is added behind their back.
 - **Cart changes run one at a time** (a shared mutation `scope`), and each answer replaces the cached cart.
 - **Demo products:** `src/mocks/catalog.js` feeds the demo API and `npm run seed:demo` (real API, asks for a staff login, only adds). Photos come from DummyJSON's public CDN.
+- **Staff data is read again after every change** (`src/features/dashboard/api.js`), also after a refused one, because a `404` or `409` means the screen was old.
+- **First stock is a second request** after a product or variant is created. If it fails, the product stays and the page names the SKUs without stock.
+- **Dialogs opened from state use `src/components/shared/dialogs.jsx`**: it gives the focus back to the button that opened them.
+- **Dashboard list filters use `useUrlFilters`**, which starts from the address bar so two quick changes do not undo each other.
 - **Checks:** `npm run lint`, `npm test`, `npm run test:e2e` (demo API, port 5199, the installed Chrome, desktop and phone).

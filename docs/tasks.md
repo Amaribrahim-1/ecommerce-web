@@ -55,6 +55,8 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 - Each role sees only its own sections, following the permissions in the backend's `docs/02-decisions.md`.
 - Conflicts (`409`), such as deleting a product that has stock, explain what to do next.
 
+**State (2026-12-26):** built. The whole list passes on the demo API, at phone and desktop width. The backend was off, so nothing was checked on the real API. Left: log in there as an admin, add a category and a product with stock, open the product in the store, and try to delete it while it has stock. Tick F3 after that.
+
 ## F4 Checkout and customer orders
 
 - Checkout: choose an address, coupon, full price summary from the server, place the order (cash on delivery).
