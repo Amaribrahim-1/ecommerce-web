@@ -10,7 +10,7 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 | [ ] | F2 Store and cart | Phase 3, P4-T02, P4-T03 | ready |
 | [ ] | F3 Dashboard: catalog and administration | P2-T05, P2-T10, Phase 3, P4-T01 | ready |
 | [ ] | F4 Checkout and customer orders | P4-T05, P4-T06, Phase 5 | not built |
-| [ ] | F5 Dashboard: coupons, orders, reports | P4-T04, Phase 6, P7-T02 to P7-T04 | coupons in progress, rest not built |
+| [ ] | F5 Dashboard: coupons, orders, reports | P4-T04, Phase 6, P7-T02 to P7-T04 | coupons ready, rest not built |
 
 ---
 
@@ -40,6 +40,8 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 - A search link with filters gives the same result when opened in a new tab.
 - A guest who presses "Add to cart" logs in and comes back to the same product.
 - Cart lines with a problem say what is wrong and how to fix it, and are visibly outside the subtotal.
+
+**State (2026-12-26):** built. The whole list passes on the demo API, at phone and desktop width. The backend was off, so nothing was checked on the real API: the demo products and the filters were only checked against its validation rules. Left: run `npm run seed:demo`, then try a search (it needs the Atlas search index) and a cart on the real API. Tick F2 after that.
 
 ## F3 Dashboard: catalog and administration
 
