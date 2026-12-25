@@ -1,5 +1,6 @@
 import { CircleAlertIcon, EyeIcon, EyeOffIcon } from 'lucide-react';
 import { useState } from 'react';
+import { get } from 'react-hook-form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
@@ -9,9 +10,10 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 
 // Label, control, hint and error of one React Hook Form field, wired together
-// for screen readers. `children` gets the props the control needs.
+// for screen readers. `children` gets the props the control needs. `name` can
+// point into a list: "variants.0.sku".
 function FormField({ form, name, label, hint, optional, className, children }) {
-  const error = form.formState.errors[name];
+  const error = get(form.formState.errors, name);
   const id = `field-${name}`;
 
   return (
@@ -55,6 +57,31 @@ export function SelectField({ form, name, label, hint, className, children, ...p
         <NativeSelect {...props} {...control}>
           {children}
         </NativeSelect>
+      )}
+    </FormField>
+  );
+}
+
+// An amount in pounds, as text: the schema turns it into piasters (poundsText).
+export function MoneyField({ form, name, label, hint, className, ...inputProps }) {
+  return (
+    <FormField {...{ form, name, label, hint, className }}>
+      {(control) => (
+        <div className="relative">
+          <span
+            className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground"
+            aria-hidden="true"
+          >
+            EGP
+          </span>
+          <Input
+            inputMode="decimal"
+            autoComplete="off"
+            {...inputProps}
+            {...control}
+            className="pl-12 tabular-nums"
+          />
+        </div>
       )}
     </FormField>
   );

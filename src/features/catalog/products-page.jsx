@@ -145,9 +145,13 @@ export default function ProductsPage() {
   const active = activeFilters(filters, category?.name);
   const total = products.data?.total;
 
-  // Any change goes back to the first page of the new list.
-  const change = (changes) =>
-    navigate(productsPath({ ...filters, ...changes, page: 1 }), { preventScrollReset: true });
+  // Any change goes back to the first page of the new list. It starts from the
+  // address bar, because a quick second change can come before this page has
+  // rendered the first one.
+  const change = (changes) => {
+    const latest = readFilters(new URLSearchParams(window.location.search));
+    navigate(productsPath({ ...latest, ...changes, page: 1 }), { preventScrollReset: true });
+  };
 
   const panel = { filters, categories, onChange: change };
   const title = filters.q ? `Results for “${filters.q}”` : (category?.name ?? 'All products');

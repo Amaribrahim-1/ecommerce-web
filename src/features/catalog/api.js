@@ -2,13 +2,14 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import { toApiParams } from './filters';
 
-export function useCategories() {
+export function useCategories(options) {
   return useQuery({
     queryKey: ['categories'],
     // 100 is the API's largest page, far more than a menu can show.
     queryFn: async ({ signal }) =>
       (await api.get('/categories', { signal, params: { limit: 100 } })).categories,
     staleTime: 5 * 60_000,
+    ...options,
   });
 }
 

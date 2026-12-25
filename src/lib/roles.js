@@ -12,6 +12,14 @@ export const ROLE_LABELS = {
   [ROLES.CUSTOMER]: 'Customer',
 };
 
+// Who may open which part of the dashboard, from "Permissions" in the backend's
+// docs/02-decisions.md. This is only navigation: the API checks again.
+export const ACCESS = {
+  catalog: [ROLES.ADMIN, ROLES.CATALOG_MANAGER],
+  orders: [ROLES.ADMIN, ROLES.ORDER_OPERATOR],
+  adminOnly: [ROLES.ADMIN],
+};
+
 export const isStaff = (user) => Boolean(user) && user.role !== ROLES.CUSTOMER;
 
 export const homePathFor = (user) => (isStaff(user) ? '/dashboard' : '/');

@@ -1,9 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { userKey } from '@/features/auth/api';
+import { useUserKey } from '@/features/auth/api';
 import { api } from '@/lib/api-client';
-import { useSession } from '@/lib/session';
 
-const useAddressesKey = () => userKey(useSession()?.userId, 'addresses');
+const useAddressesKey = () => useUserKey('addresses');
 
 export function useAddresses() {
   return useQuery({

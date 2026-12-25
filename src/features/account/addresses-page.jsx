@@ -1,26 +1,11 @@
 import { MapPinIcon, PencilIcon, PhoneIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { ConfirmDialog, FormDialog } from '@/components/shared/dialogs';
 import { PageHeader } from '@/components/shared/page';
 import { EmptyState, ErrorState } from '@/components/shared/states';
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { useAuth } from '@/features/auth/api';
@@ -86,32 +71,24 @@ function AddressCard({ address, onEdit, onDelete }) {
 
 function DeleteDialog({ address, onClose }) {
   const deleteAddress = useDeleteAddress();
-  const onConfirm = () =>
-    deleteAddress.mutate(address._id, {
-      onSuccess: () => toast.success(`${address.label} was deleted`),
-      onError: (error) => toast.error(errorMessage(error)),
-      onSettled: onClose,
-    });
-
   return (
-    <AlertDialog open onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{`Delete "${address.label}"?`}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {address.isDefault
-              ? 'This is your default address. If you have others, the oldest one becomes the default.'
-              : 'You can add it again later.'}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Keep it</AlertDialogCancel>
-          <Button variant="destructive" onClick={onConfirm} disabled={deleteAddress.isPending}>
-            {deleteAddress.isPending && <Spinner />} Delete address
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      title={`Delete "${address.label}"?`}
+      confirmLabel="Delete address"
+      cancelLabel="Keep it"
+      destructive
+      onConfirm={async () => {
+        await deleteAddress.mutateAsync(address._id);
+        toast.success(`${address.label} was deleted`);
+      }}
+      onClose={onClose}
+    >
+      <p>
+        {address.isDefault
+          ? 'This is your default address. If you have others, the oldest one becomes the default.'
+          : 'You can add it again later.'}
+      </p>
+    </ConfirmDialog>
   );
 }
 
@@ -163,23 +140,21 @@ export default function AddressesPage() {
       )}
 
       {(dialog?.type === 'add' || dialog?.type === 'edit') && (
-        <Dialog open onOpenChange={(open) => !open && close()}>
-          <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
-            <DialogHeader>
-              <DialogTitle>{dialog.address ? 'Edit address' : 'Add an address'}</DialogTitle>
-              <DialogDescription>We deliver inside Egypt only.</DialogDescription>
-            </DialogHeader>
-            <AddressForm
-              address={dialog.address}
-              user={user}
-              onCancel={close}
-              onSaved={() => {
-                close();
-                toast.success(dialog.address ? 'Address saved' : 'Address added');
-              }}
-            />
-          </DialogContent>
-        </Dialog>
+        <FormDialog
+          title={dialog.address ? 'Edit address' : 'Add an address'}
+          description="We deliver inside Egypt only."
+          onClose={close}
+        >
+          <AddressForm
+            address={dialog.address}
+            user={user}
+            onCancel={close}
+            onSaved={() => {
+              close();
+              toast.success(dialog.address ? 'Address saved' : 'Address added');
+            }}
+          />
+        </FormDialog>
       )}
       {dialog?.type === 'delete' && <DeleteDialog address={dialog.address} onClose={close} />}
     </>

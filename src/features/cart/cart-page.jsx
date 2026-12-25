@@ -2,20 +2,11 @@ import { ShoppingBagIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/shared/dialogs';
 import { PageHeader } from '@/components/shared/page';
 import { EmptyState, ErrorState } from '@/components/shared/states';
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
 import { productsPath } from '@/features/catalog/filters';
 import { errorMessage } from '@/lib/api-error';
 import { formatMoney } from '@/lib/format';
@@ -31,30 +22,20 @@ const focusPage = () => document.getElementById('main')?.focus({ preventScroll: 
 
 function ClearDialog({ count, onClose }) {
   const clearCart = useClearCart();
-  const onConfirm = () =>
-    clearCart.mutate(undefined, {
-      onSuccess: () => toast.success('Your cart is empty'),
-      onError: (error) => toast.error(errorMessage(error)),
-      onSettled: onClose,
-    });
-
   return (
-    <AlertDialog open onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Empty your cart?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {`${itemsLabel(count)} will be removed. You cannot undo it.`}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Keep them</AlertDialogCancel>
-          <Button variant="destructive" onClick={onConfirm} disabled={clearCart.isPending}>
-            {clearCart.isPending && <Spinner />} Empty cart
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      title="Empty your cart?"
+      confirmLabel="Empty cart"
+      cancelLabel="Keep them"
+      destructive
+      onConfirm={async () => {
+        await clearCart.mutateAsync();
+        toast.success('Your cart is empty');
+      }}
+      onClose={onClose}
+    >
+      <p>{`${itemsLabel(count)} will be removed. You cannot undo it.`}</p>
+    </ConfirmDialog>
   );
 }
 
