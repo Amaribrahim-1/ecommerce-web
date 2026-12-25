@@ -1,6 +1,5 @@
 import { FlaskConicalIcon } from 'lucide-react';
-import { DEMO_PASSWORD } from './db';
-import { isDemo } from './demo-mode';
+import { DEMO_PASSWORD, isDemo } from './demo-mode';
 
 // Development only: every use is behind import.meta.env.DEV, so none of this
 // is in a production build.

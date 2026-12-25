@@ -1,5 +1,7 @@
-import { http, HttpResponse } from 'msw/http';
-import { API_URL } from '@/lib/config';
+import { cartHandlers } from './cart-handlers';
+import { catalogHandlers } from './catalog-handlers';
+import { authenticate, Failure, handle, ok, readBody } from './core';
+import { hash, newId, randomHex } from './db';
 import {
   changePasswordRequestSchema,
   createAddressRequestSchema,
@@ -10,49 +12,9 @@ import {
   resetPasswordRequestSchema,
   updateAddressRequestSchema,
 } from './schemas';
-import { hash, loadDb, newId, randomHex, saveDb } from './db';
-
-// Follows the backend's auth and users modules: same paths, status codes and
-// messages. It only stands in while the real API is not running.
-class Failure extends Error {
-  constructor(status, message, details) {
-    super(message);
-    Object.assign(this, { status, details });
-  }
-}
-
-const ok = (data, status = 200) => HttpResponse.json({ status: 'success', data }, { status });
 
 const publicUser = (user) =>
   Object.fromEntries(Object.entries(user).filter(([key]) => key !== 'passwordHash'));
-
-async function readBody(request, schema) {
-  const result = schema.safeParse(await request.json().catch(() => ({})));
-  if (result.success) return result.data;
-  const details = result.error.issues.map((issue) => ({
-    location: 'body',
-    path: issue.path.join('.') || 'body',
-    message: issue.message,
-  }));
-  throw new Failure(400, 'Invalid request data.', details);
-}
-
-function authenticate(request, db, { customerOnly = false } = {}) {
-  const header = request.headers.get('authorization');
-  if (!header?.startsWith('Bearer ')) {
-    throw new Failure(401, 'You are not logged in. Please log in to get access.');
-  }
-  const userId = db.tokens[header.slice('Bearer '.length)];
-  const user = db.users.find((item) => item._id === userId);
-  if (!user) throw new Failure(401, 'Invalid token. Please log in again.');
-  if (!user.isActive) {
-    throw new Failure(401, 'This account is no longer available. Please log in again.');
-  }
-  if (customerOnly && user.role !== 'customer') {
-    throw new Failure(403, 'You do not have permission to perform this action.');
-  }
-  return user;
-}
 
 function issueToken(db, user) {
   const token = `demo-${randomHex(16)}`;
@@ -66,50 +28,18 @@ function revokeTokens(db, user) {
   }
 }
 
-// 10 requests per 15 minutes per auth route, like the backend's defaults.
-const hits = new Map();
-function limit(route) {
-  const now = Date.now();
-  const recent = (hits.get(route) ?? []).filter((time) => now - time < 15 * 60 * 1000);
-  recent.push(now);
-  hits.set(route, recent);
-  if (recent.length > 10) throw new Failure(429, 'Too many requests. Please try again later.');
-}
-
-// One request at a time on one copy of the data, saved only when it succeeds.
-let queue = Promise.resolve();
-function handle(method, path, resolve, { limited = false } = {}) {
-  const run = async (info) => {
-    try {
-      if (limited) limit(path);
-      const db = await loadDb();
-      const response = await resolve({ ...info, db });
-      saveDb(db);
-      return response;
-    } catch (error) {
-      if (!(error instanceof Failure)) throw error;
-      const { status, message, details } = error;
-      return HttpResponse.json(
-        { status: 'fail', message, ...(details && { details }) },
-        { status },
-      );
-    }
-  };
-  return http[method](API_URL + path, (info) => {
-    const result = queue.then(() => run(info));
-    queue = result.catch(() => {});
-    return result;
-  });
-}
-
 const findAddress = (user, id) => {
   const address = user.addresses.find((item) => item._id === id);
   if (!address) throw new Failure(404, 'Address not found');
   return address;
 };
 
+// Follows the backend's modules: same paths, status codes and messages. It only
+// stands in while the real API is not running.
 export const handlers = [
   handle('get', '/health', () => ok(null)),
+  ...catalogHandlers,
+  ...cartHandlers,
 
   handle(
     'post',
@@ -133,7 +63,7 @@ export const handlers = [
         passwordHash: await hash(password),
       };
       db.users.push(user);
-      return ok({ user: publicUser(user), token: issueToken(db, user) }, 201);
+      return ok({ user: publicUser(user), token: issueToken(db, user) }, { status: 201 });
     },
     { limited: true },
   ),
@@ -227,7 +157,7 @@ export const handlers = [
     if (user.addresses.length >= 10) throw new Failure(409, 'You can save at most 10 addresses');
     const address = { _id: newId(), ...fields, isDefault: user.addresses.length === 0 };
     user.addresses.push(address);
-    return ok({ address }, 201);
+    return ok({ address }, { status: 201 });
   }),
 
   handle('patch', '/users/me/addresses/:addressId', async ({ request, params, db }) => {

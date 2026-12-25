@@ -1,3 +1,5 @@
+export const DEMO_PASSWORD = 'demo-password';
+
 let active = false;
 
 export const isDemo = () => active;
