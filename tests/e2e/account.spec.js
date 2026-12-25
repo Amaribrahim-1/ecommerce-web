@@ -109,7 +109,8 @@ test('a failed load offers a retry', async ({ page }) => {
         : original(url, ...rest);
     window.restoreFetch = () => (window.fetch = original);
   });
-  await page.getByRole('link', { name: 'Manage your addresses' }).click();
+  await page.getByRole('button', { name: /Mona Adel/ }).click();
+  await page.getByRole('menuitem', { name: 'Addresses' }).click();
   await expect(page.getByText('This did not load')).toBeVisible();
   await page.evaluate(() => window.restoreFetch());
   await page.getByRole('button', { name: 'Try again' }).click();

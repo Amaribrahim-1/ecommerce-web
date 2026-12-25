@@ -10,7 +10,14 @@ export default defineConfig({
   workers: 4,
   timeout: 30_000,
   reporter: 'list',
-  use: { baseURL: `http://localhost:${port}`, channel: 'chrome', screenshot: 'only-on-failure' },
+  use: {
+    baseURL: `http://localhost:${port}`,
+    channel: 'chrome',
+    screenshot: 'only-on-failure',
+    // The demo photos live on another site. Tests must not need it, so they run
+    // with the "no photo" placeholder.
+    launchOptions: { args: ['--host-resolver-rules=MAP cdn.dummyjson.com ~NOTFOUND'] },
+  },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'phone', use: { ...devices['Pixel 7'] } },
