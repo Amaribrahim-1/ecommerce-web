@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router';
 import { PageLoader } from '@/components/shared/states';
-import { GuestOnly, RequireArea } from '@/features/auth/guards';
+import { GuestOnly, RequireArea, RequireRole } from '@/features/auth/guards';
+import { ACCESS } from '@/lib/roles';
 import { Root } from './root';
 import { CrashPage, NotFoundPage } from './status-pages';
 
@@ -72,6 +73,35 @@ export const router = createBrowserRouter([
               { index: true, lazy: page(() => import('@/features/dashboard/overview-page')) },
               { path: 'profile', lazy: page(() => import('@/features/account/profile-page')) },
               { path: 'password', lazy: page(() => import('@/features/account/password-page')) },
+              {
+                element: <RequireRole roles={ACCESS.catalog} />,
+                children: [
+                  {
+                    path: 'categories',
+                    lazy: page(() => import('@/features/manage-categories/categories-page')),
+                  },
+                  {
+                    path: 'products',
+                    lazy: page(() => import('@/features/manage-products/products-page')),
+                  },
+                  {
+                    path: 'products/new',
+                    lazy: page(() => import('@/features/manage-products/new-product-page')),
+                  },
+                  {
+                    path: 'products/:id',
+                    lazy: page(() => import('@/features/manage-products/edit-product-page')),
+                  },
+                ],
+              },
+              {
+                element: <RequireRole roles={ACCESS.adminOnly} />,
+                children: [
+                  { path: 'shipping', lazy: page(() => import('@/features/shipping/zones-page')) },
+                  { path: 'staff', lazy: page(() => import('@/features/staff/staff-page')) },
+                  { path: 'audit-log', lazy: page(() => import('@/features/audit/audit-page')) },
+                ],
+              },
             ],
           },
         ],

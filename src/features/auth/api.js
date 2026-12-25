@@ -6,6 +6,9 @@ import { startSession, useSession } from '@/lib/session';
 // the same browser can never see it. src/main.jsx empties it on logout.
 export const userKey = (userId, ...rest) => ['user', userId, ...rest];
 
+// The same key for whoever is logged in now.
+export const useUserKey = (...rest) => userKey(useSession()?.userId, ...rest);
+
 const meKey = (userId) => userKey(userId, 'me');
 
 // Who is using the app: status is guest, loading, error or ready.

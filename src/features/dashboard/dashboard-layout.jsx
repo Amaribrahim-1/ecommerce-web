@@ -15,30 +15,36 @@ import {
 import { useAuth } from '@/features/auth/api';
 import { ROLE_LABELS } from '@/lib/roles';
 import { endSession } from '@/lib/session';
+import { sectionsFor } from './sections';
 
-const links = [
-  { to: '/dashboard', end: true, label: 'Overview', icon: LayoutDashboardIcon },
-  { to: '/dashboard/profile', label: 'Your profile', icon: UserIcon },
-  { to: '/dashboard/password', label: 'Password', icon: KeyRoundIcon },
+const overview = [{ to: '/dashboard', end: true, title: 'Overview', icon: LayoutDashboardIcon }];
+const account = [
+  { to: '/dashboard/profile', title: 'Your profile', icon: UserIcon },
+  { to: '/dashboard/password', title: 'Password', icon: KeyRoundIcon },
 ];
 
 const item =
   'flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-white/80 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-3 focus-visible:ring-white/60 aria-[current=page]:bg-white/15 aria-[current=page]:text-white';
 
 function SidebarContent({ user, onNavigate }) {
+  const groups = [overview, sectionsFor(user.role).filter(({ to }) => to), account];
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <nav aria-label="Dashboard" className="flex-1">
-        <ul className="space-y-1">
-          {links.map(({ to, end, label, icon: Icon }) => (
-            <li key={to}>
-              <NavLink to={to} end={end} onClick={onNavigate} className={item}>
-                <Icon className="size-4" aria-hidden="true" />
-                {label}
-              </NavLink>
-            </li>
+      <nav aria-label="Dashboard" className="flex-1 divide-y divide-white/20">
+        {groups
+          .filter((links) => links.length > 0)
+          .map((links) => (
+            <ul key={links[0].to} className="space-y-1 py-3 first:pt-0">
+              {links.map(({ to, end, title, icon: Icon }) => (
+                <li key={to}>
+                  <NavLink to={to} end={end} onClick={onNavigate} className={item}>
+                    <Icon className="size-4" aria-hidden="true" />
+                    {title}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
           ))}
-        </ul>
       </nav>
       <div className="border-t border-white/20 pt-4">
         <p className="truncate px-3 font-medium">{user.name}</p>
@@ -76,7 +82,7 @@ export default function DashboardLayout() {
               <MenuIcon />
             </Button>
           </SheetTrigger>
-          <SheetContent className="bg-primary p-4 text-primary-foreground">
+          <SheetContent className="overflow-y-auto bg-primary p-4 text-primary-foreground">
             <SheetHeader className="p-0 px-3 pt-2">
               <SheetTitle className="text-primary-foreground">Menu</SheetTitle>
               <SheetDescription className="sr-only">Dashboard pages and log out</SheetDescription>

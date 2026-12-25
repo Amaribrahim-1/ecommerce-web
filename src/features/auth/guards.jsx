@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { ForbiddenPage } from '@/app/status-pages';
+import { ForbiddenPage, ForbiddenSection } from '@/app/status-pages';
 import { ErrorState, PageLoader } from '@/components/shared/states';
 import { isStaff, pathAfterLogin } from '@/lib/roles';
 import { getSessionEnding } from '@/lib/session';
@@ -22,6 +22,12 @@ export function RequireArea({ area }) {
   if (auth.status === 'error') return <ErrorState error={auth.error} onRetry={auth.retry} />;
   if (isStaff(auth.user) !== (area === 'staff')) return <ForbiddenPage user={auth.user} />;
   return <Outlet />;
+}
+
+// Inside the dashboard: a part of it that only some roles may open.
+export function RequireRole({ roles }) {
+  const { user } = useAuth();
+  return roles.includes(user.role) ? <Outlet /> : <ForbiddenSection user={user} />;
 }
 
 // Login and register make no sense with an open session. It is also what moves

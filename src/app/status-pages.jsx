@@ -1,11 +1,17 @@
+import { cn } from 'cn';
 import { Link, useRouteError } from 'react-router';
 import { Logo } from '@/components/shared/logo';
 import { Button } from '@/components/ui/button';
-import { homePathFor, isStaff } from '@/lib/roles';
+import { homePathFor, isStaff, ROLE_LABELS } from '@/lib/roles';
 
-function StatusPage({ code, title, children, action }) {
+function StatusPage({ code, title, children, action, className }) {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-start gap-4 px-5 py-14 sm:py-24">
+    <div
+      className={cn(
+        'mx-auto flex w-full max-w-6xl flex-1 flex-col items-start gap-4 px-5 py-14 sm:py-24',
+        className,
+      )}
+    >
       <title>{`${title} | Dukkan`}</title>
       <p className="rounded-md bg-saffron px-2 py-0.5 text-sm font-semibold">{code}</p>
       <h1 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">
@@ -47,6 +53,24 @@ export function ForbiddenPage({ user }) {
         {`You are logged in as ${user.email}. That account cannot open this page.`}
       </StatusPage>
     </BareFrame>
+  );
+}
+
+// Shown next to the dashboard's menu, which already leaves this section out.
+export function ForbiddenSection({ user }) {
+  return (
+    <StatusPage
+      code="403"
+      title="Your role does not include this page"
+      className="px-0 py-4 sm:py-8"
+      action={
+        <Button asChild>
+          <Link to="/dashboard">Go to the overview</Link>
+        </Button>
+      }
+    >
+      {`You are logged in as ${ROLE_LABELS[user.role].toLowerCase()}. If you need this page for your work, ask an admin to change your role.`}
+    </StatusPage>
   );
 }
 
