@@ -24,3 +24,21 @@ export async function register(page, email = 'nour@example.com') {
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('button', { name: /Nour Samir/ })).toBeVisible();
 }
+
+export async function staffLogOut(page, isMobile) {
+  if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await expect(page).toHaveURL('/login');
+}
+
+// Changes the demo data the way another person or tab would, behind the back of
+// the open page. `change` runs in the browser, so it can use only its arguments.
+export const changeDemoData = (page, change, value) =>
+  page.evaluate(
+    ([source, argument]) => {
+      const db = JSON.parse(localStorage['dukkan.demo-db']);
+      new Function('db', 'value', `(${source})(db, value)`)(db, argument);
+      localStorage['dukkan.demo-db'] = JSON.stringify(db);
+    },
+    [change.toString(), value],
+  );
