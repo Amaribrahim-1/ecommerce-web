@@ -1,6 +1,6 @@
 import { ChevronDownIcon, KeyRoundIcon, LogOutIcon, MapPinIcon, UserIcon } from 'lucide-react';
 import { useEffect } from 'react';
-import { Link, Navigate, Outlet, useLocation } from 'react-router';
+import { Link, Navigate, Outlet, useLocation, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { ForbiddenPage } from '@/app/status-pages';
 import { Logo } from '@/components/shared/logo';
@@ -16,8 +16,12 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/features/auth/api';
+import { CartLink } from '@/features/cart/cart-link';
+import { useCategories } from '@/features/catalog/api';
+import { productsPath } from '@/features/catalog/filters';
 import { isStaff } from '@/lib/roles';
 import { clearSessionEnding, endSession, getSessionEnding, useSession } from '@/lib/session';
+import { SearchBox } from './search-box';
 
 const onDark = 'text-primary-foreground hover:bg-white/15 hover:text-primary-foreground';
 
@@ -85,6 +89,32 @@ function HeaderActions({ auth }) {
   );
 }
 
+// Desktop only: a phone has the same links on the home page and in the filters.
+function CategoryNav() {
+  const { data: categories = [] } = useCategories();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const current = pathname === '/products' ? (params.get('category') ?? '') : null;
+
+  return (
+    <nav aria-label="Products" className="hidden border-t border-white/15 md:block">
+      <ul className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 py-1.5">
+        {[{ slug: '', name: 'All products' }, ...categories].map(({ slug, name }) => (
+          <li key={slug} className="shrink-0">
+            <Link
+              to={productsPath({ category: slug })}
+              aria-current={current === slug ? 'page' : undefined}
+              className="flex h-9 items-center rounded-lg px-3 text-sm font-medium text-primary-foreground/85 hover:bg-white/15 hover:text-primary-foreground aria-[current=page]:bg-white/15 aria-[current=page]:text-primary-foreground"
+            >
+              {name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 export default function StoreLayout() {
   const auth = useAuth();
   const session = useSession();
@@ -109,12 +139,15 @@ export default function StoreLayout() {
     <div className="flex min-h-svh flex-col">
       <SkipLink />
       <header className="relative z-10 bg-primary text-primary-foreground">
-        <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-4 px-5">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
           <Logo />
-          <div className="flex min-w-0 items-center gap-2">
+          <SearchBox className="order-last w-full md:order-none md:w-auto md:max-w-md md:flex-1" />
+          <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
             <HeaderActions auth={auth} />
+            <CartLink isGuest={auth.status === 'guest'} className={onDark} />
           </div>
         </div>
+        <CategoryNav />
       </header>
       <div className="awning" aria-hidden="true" />
       <Main className="flex flex-1 flex-col">

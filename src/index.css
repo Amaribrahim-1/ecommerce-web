@@ -28,6 +28,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-saffron: var(--saffron);
+  --color-shelf: var(--shelf);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -58,6 +59,7 @@
   --accent: #e3eeeb;
   --accent-foreground: #0f4c44;
   --saffron: #f2b632;
+  --shelf: #e9f0ee; /* behind product photos */
   --destructive: #b3261e;
   --border: #d5e0dc;
   --input: #a9bbb5;

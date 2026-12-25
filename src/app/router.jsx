@@ -17,9 +17,12 @@ export const router = createBrowserRouter([
         lazy: page(() => import('@/features/store/store-layout')),
         children: [
           { index: true, lazy: page(() => import('@/features/store/home-page')) },
+          { path: 'products', lazy: page(() => import('@/features/catalog/products-page')) },
+          { path: 'products/:slug', lazy: page(() => import('@/features/catalog/product-page')) },
           {
             element: <RequireArea area="customer" />,
             children: [
+              { path: 'cart', lazy: page(() => import('@/features/cart/cart-page')) },
               {
                 path: 'account',
                 lazy: page(() => import('@/features/account/account-layout')),
