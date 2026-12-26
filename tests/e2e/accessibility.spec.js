@@ -30,6 +30,17 @@ async function problems(page) {
   return violations.map(({ id, nodes }) => `${page.url()} ${id}: ${nodes[0].target.join(' ')}`);
 }
 
+// A dialog fades in. Half transparent, its text has less contrast than it ends with.
+async function dialogProblems(page) {
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.evaluate((element) =>
+    Promise.all(element.getAnimations({ subtree: true }).map(({ finished }) => finished)),
+  );
+  const { violations } = await new AxeBuilder({ page }).include('[role=dialog]').analyze();
+  return violations.map(({ id }) => id);
+}
+
 for (const [who, paths] of Object.entries(PAGES)) {
   test(`${who} pages`, async ({ page }) => {
     test.slow();
@@ -49,16 +60,12 @@ test('an order page and the open dialogs', async ({ page }) => {
   await page.goto('/dashboard/orders?view=packing');
   await page.getByRole('main').getByRole('link').click();
   await page.getByRole('button', { name: 'Ship order' }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  const { violations } = await new AxeBuilder({ page }).include('[role=dialog]').analyze();
-  expect(violations.map(({ id }) => id)).toEqual([]);
+  expect(await dialogProblems(page)).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Ship order' })).toBeFocused();
   expect(await problems(page)).toEqual([]);
 
   await page.goto('/dashboard/coupons');
   await page.getByRole('button', { name: 'Add coupon' }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  const form = await new AxeBuilder({ page }).include('[role=dialog]').analyze();
-  expect(form.violations.map(({ id }) => id)).toEqual([]);
+  expect(await dialogProblems(page)).toEqual([]);
 });
