@@ -3,7 +3,9 @@ import { cartHandlers } from './cart-handlers';
 import { catalogAdminHandlers } from './catalog-admin-handlers';
 import { catalogHandlers } from './catalog-handlers';
 import { authenticate, Failure, handle, mergePatch, ok, publicUser, readBody } from './core';
-import { hash, newId, randomHex } from './db';
+import { checkoutHandlers } from './checkout-handlers';
+import { hash } from './db';
+import { newId, randomHex } from './ids';
 import {
   changePasswordRequestSchema,
   createAddressRequestSchema,
@@ -39,6 +41,7 @@ export const handlers = [
   handle('get', '/health', () => ok(null)),
   ...catalogHandlers,
   ...cartHandlers,
+  ...checkoutHandlers,
   ...catalogAdminHandlers,
   ...adminHandlers,
 

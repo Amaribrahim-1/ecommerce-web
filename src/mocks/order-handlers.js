@@ -1,0 +1,103 @@
+import { z } from 'zod';
+import {
+  Failure,
+  newestFirst,
+  objectId,
+  ok,
+  omit,
+  pageOf,
+  pagination,
+  readBody,
+  readParams,
+  readQuery,
+} from './core';
+import { cancel, makeOrder, moveOn } from './order-data';
+
+// The order endpoints that the backend does not have yet (P5-T01, P5-T04 and
+// P5-T05), from its design documents. They run in two places, and `store` holds
+// what is different: on the demo data (checkout-handlers.js), and beside the
+// real API (real-api-orders.js).
+export const quoteSchema = z.object({
+  addressId: objectId,
+  couponCode: z
+    .string()
+    .trim()
+    .max(20, { error: 'Coupon code must be at most 20 characters long' })
+    .optional()
+    .transform((code) => code || undefined),
+});
+const placeOrderSchema = quoteSchema.extend({
+  expectedTotal: z.int().min(0).optional(),
+  paymentMethod: z.literal('cod'),
+});
+const STATUSES = ['pending', 'accepted', 'packing', 'shipped', 'delivered', 'cancelled'];
+const listOrdersSchema = z.object({ ...pagination, status: z.enum(STATUSES).optional() });
+const cancelSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .max(500, { error: 'Reason must be at most 500 characters long' })
+    .optional()
+    .transform((reason) => reason || undefined),
+});
+
+const publicOrder = (order) => omit(order, 'userId');
+
+// store: identify(info) -> the customer; price(info, user, body) -> { quote,
+// address }; placed(info, user, order) and cancelled(info, user, order) do the
+// rest of the work and may be left out.
+export function orderHandlers(handle, store) {
+  const handleOwn = (method, path, resolve) =>
+    handle(method, path, async (info) => {
+      const user = await store.identify(info);
+      if (!info.params.id) return resolve({ ...info, user });
+      const { id } = readParams(info.params, 'id');
+      const order = info.db.orders.find((item) => item._id === id && item.userId === user._id);
+      if (!order) throw new Failure(404, 'Order not found');
+      return resolve({ ...info, user, order });
+    });
+
+  return [
+    handleOwn('post', '/orders', async (info) => {
+      const { user, db, request } = info;
+      const { expectedTotal, ...body } = await readBody(request, placeOrderSchema);
+      const { quote, address } = await store.price(info, user, body);
+      if (expectedTotal !== undefined && expectedTotal !== quote.total) {
+        throw new Failure(409, 'The total has changed; review it and confirm again');
+      }
+      const order = makeOrder({ user, address, quote });
+      await store.placed?.(info, user, order);
+      db.orders.push(order);
+      return ok({ order: publicOrder(order) }, { status: 201 });
+    }),
+
+    handleOwn('get', '/users/me/orders', ({ user, db, request }) => {
+      const { status, ...query } = readQuery(request, listOrdersSchema);
+      const found = newestFirst(db.orders).filter(
+        (order) => order.userId === user._id && (!status || order.status === status),
+      );
+      const { items, meta } = pageOf(found, query);
+      return ok({ orders: items.map(publicOrder) }, { meta });
+    }),
+
+    handleOwn('get', '/users/me/orders/:id', ({ order }) => ok({ order: publicOrder(order) })),
+
+    handleOwn('post', '/users/me/orders/:id/cancel', async (info) => {
+      const { user, order, request } = info;
+      const { reason } = await readBody(request, cancelSchema);
+      if (!['pending', 'accepted'].includes(order.status)) {
+        throw new Failure(409, `This order cannot be cancelled; it is ${order.status}`);
+      }
+      cancel(order, { by: user._id, byRole: 'customer', reason });
+      await store.cancelled?.(info, user, order);
+      return ok({ order: publicOrder(order) });
+    }),
+
+    // Not a guess about the backend: it stands in for the staff, who have no
+    // screens for orders until F5.
+    handleOwn('post', '/demo/orders/:id/next-step', ({ order }) => {
+      if (!moveOn(order)) throw new Failure(409, 'This order is finished');
+      return ok({ order: publicOrder(order) });
+    }),
+  ];
+}

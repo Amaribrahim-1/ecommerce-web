@@ -28,6 +28,13 @@ export const ENTITY_LABELS = {
   Coupon: 'coupon',
 };
 
+// Written by orders, so the stock form does not offer them.
+const ORDER_REASONS = {
+  order_placed: 'Sold in an order',
+  order_cancelled: 'The order was cancelled',
+};
+const reasonLabel = (reason) => STOCK_REASONS[reason]?.label ?? ORDER_REASONS[reason] ?? reason;
+
 const sentenceCase = (text) => text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
 
 export const actionLabel = (action) =>
@@ -115,7 +122,7 @@ export function describeEntry(entry, names) {
     subject: subjectOf(entry, names),
     changes: changesOf(entry),
     difference: Number.isInteger(change) ? `${change > 0 ? '+' : ''}${change}` : null,
-    reason: entry.reason ? (STOCK_REASONS[entry.reason]?.label ?? entry.reason) : null,
+    reason: entry.reason ? reasonLabel(entry.reason) : null,
     note: entry.note ?? null,
   };
 }

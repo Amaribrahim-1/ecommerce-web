@@ -1,8 +1,11 @@
 export const DEMO_PASSWORD = 'demo-password';
 
-let active = false;
+// What the demo API answers: 'all' of it, only the 'orders' that the real API
+// does not have yet, or null for nothing.
+let mode = null;
 
-export const isDemo = () => active;
-export const setDemo = (value) => {
-  active = value;
+export const isDemo = () => mode === 'all';
+export const hasDemoOrders = () => mode !== null;
+export const setDemoMode = (value) => {
+  mode = value;
 };

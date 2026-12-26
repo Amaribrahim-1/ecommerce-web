@@ -13,7 +13,7 @@ const updateItemSchema = z.object({ quantity: quantitySchema });
 const addItemSchema = updateItemSchema.extend({ variantId: z.string() });
 
 // A variant with its product, and whether it can be bought at all.
-function findVariant(db, variantId) {
+export function findVariant(db, variantId) {
   const product = db.products.find(({ variants }) => variants.some(({ _id }) => _id === variantId));
   const variant = product?.variants.find(({ _id }) => _id === variantId);
   const category = db.categories.find(({ _id }) => _id === product?.categoryId);
@@ -29,7 +29,7 @@ function checkStock({ stock }, quantity) {
   throw new Failure(409, stock === 0 ? 'This item is out of stock' : `Only ${stock} left in stock`);
 }
 
-function readCart(db, userId) {
+export function readCart(db, userId) {
   const items = (db.carts[userId] ?? []).map(({ variantId, quantity }) => {
     const { variant, product, isSold } = findVariant(db, variantId);
     let issue = null;

@@ -15,7 +15,8 @@ import {
   readParams,
   readQuery,
 } from './core';
-import { newId, recordAudit, slugOf } from './db';
+import { recordAudit, slugOf } from './db';
+import { newId } from './ids';
 
 // Follows the staff side of the backend's catalog module.
 const text = (label, max) =>

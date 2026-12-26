@@ -18,7 +18,8 @@ import {
   readParams,
   readQuery,
 } from './core';
-import { hash, newId, recordAudit } from './db';
+import { hash, recordAudit } from './db';
+import { newId } from './ids';
 
 // Follows the admin-only parts of the backend: shipping zones, staff accounts and
 // the audit log.

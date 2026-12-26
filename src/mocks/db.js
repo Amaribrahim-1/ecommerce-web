@@ -1,5 +1,7 @@
 import { DEMO_CATEGORIES, DEMO_PRODUCTS } from './catalog';
 import { DEMO_PASSWORD } from './demo-mode';
+import { newId } from './ids';
+import { seedCoupons, seedOrders } from './order-data';
 
 // The demo API's data. It lives in this browser's localStorage, so a reload
 // keeps it. Nothing here ever reaches the real API.
@@ -10,13 +12,6 @@ export async function hash(text) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`demo:${text}`));
   return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
-
-export function randomHex(bytes) {
-  const values = crypto.getRandomValues(new Uint8Array(bytes));
-  return Array.from(values, (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-export const newId = () => randomHex(12);
 
 // The backend also spells Arabic in English letters; here such a name gets a
 // link made of its id instead.
@@ -201,6 +196,7 @@ function upgrade(db) {
     db.shippingZones = seedShipping();
     seedAudit(db);
   }
+  if (!db.orders) Object.assign(db, { coupons: seedCoupons(), orders: seedOrders(db) });
   return db;
 }
 

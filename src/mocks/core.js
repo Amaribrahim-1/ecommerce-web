@@ -94,26 +94,38 @@ function limit(route) {
 
 // One request at a time on one copy of the data, saved only when it succeeds.
 let queue = Promise.resolve();
-export function handle(method, path, resolve, { limited = false } = {}) {
-  const run = async (info) => {
-    try {
-      if (limited) limit(path);
-      const db = await loadDb();
-      const response = await resolve({ ...info, db });
-      saveDb(db);
-      return response;
-    } catch (error) {
-      if (!(error instanceof Failure)) throw error;
-      const { status, message, details } = error;
-      return HttpResponse.json(
-        { status: 'fail', message, ...(details && { details }) },
-        { status },
-      );
-    }
+const handleWith =
+  ({ load, save }) =>
+  (method, path, resolve, { limited = false } = {}) => {
+    const run = async (info) => {
+      try {
+        if (limited) limit(path);
+        const db = await load();
+        const response = await resolve({ ...info, db });
+        save(db);
+        return response;
+      } catch (error) {
+        if (!(error instanceof Failure)) throw error;
+        const { status, message, details } = error;
+        return HttpResponse.json(
+          { status: 'fail', message, ...(details && { details }) },
+          { status },
+        );
+      }
+    };
+    return http[method](API_URL + path, (info) => {
+      const result = queue.then(() => run(info));
+      queue = result.catch(() => {});
+      return result;
+    });
   };
-  return http[method](API_URL + path, (info) => {
-    const result = queue.then(() => run(info));
-    queue = result.catch(() => {});
-    return result;
-  });
-}
+
+export const handle = handleWith({ load: loadDb, save: saveDb });
+
+// The orders that stand beside the real API (see real-api-orders.js) are kept
+// apart from the demo data.
+const LOCAL_ORDERS = 'dukkan.local-orders';
+export const handleLocalOrders = handleWith({
+  load: () => JSON.parse(localStorage.getItem(LOCAL_ORDERS)) ?? { orders: [] },
+  save: (db) => localStorage.setItem(LOCAL_ORDERS, JSON.stringify(db)),
+});
