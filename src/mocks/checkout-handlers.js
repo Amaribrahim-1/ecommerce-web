@@ -1,9 +1,13 @@
 import { findVariant, readCart } from './cart-handlers';
 import { authenticate, Failure, handle, ok, readBody } from './core';
 import { recordAudit } from './db';
+import { manageOrderHandlers } from './manage-order-handlers';
 import { orderHandlers, quoteSchema } from './order-handlers';
+import { lowStockHandlers, salesHandlers } from './report-handlers';
+import { returnHandlers } from './return-handlers';
 
-// Follows the backend's checkout and coupons modules, on the demo data.
+// Follows the backend's checkout module, and everything that comes after it, on
+// the demo data.
 function findCoupon(db, code) {
   const coupon = db.coupons.find((item) => item.code === code.toUpperCase());
   if (!coupon) throw new Failure(404, 'This coupon code does not exist');
@@ -99,26 +103,35 @@ function countUse(db, order, change) {
   if (coupon) coupon.usedCount += change;
 }
 
-const asCustomer = ({ request, db }) => authenticate(request, db, { roles: ['customer'] });
+const asRole = ({ request, db }, roles) => authenticate(request, db, { roles });
+
+// The demo data as the shared handlers need it (see order-handlers.js).
+const demoStore = {
+  identify: asRole,
+  price: ({ db }, user, body) => priceCart(db, user, body),
+  placed: ({ db }, user, order) => {
+    moveStock(db, user, order, -1, 'order_placed');
+    countUse(db, order, 1);
+    db.carts[user._id] = [];
+  },
+  cancelled: ({ db }, actor, order) => {
+    moveStock(db, actor, order, 1, 'order_cancelled');
+    countUse(db, order, -1);
+  },
+  record: ({ db }, entry) => recordAudit(db, entry),
+  findOrder: () => null,
+  allOrders: ({ db }) => db.orders,
+  allProducts: ({ db }) => db.products,
+};
 
 export const checkoutHandlers = [
   handle('post', '/checkout/quote', async (info) => {
-    const user = asCustomer(info);
+    const user = asRole(info, ['customer']);
     const body = await readBody(info.request, quoteSchema);
     return ok({ quote: priceCart(info.db, user, body).quote });
   }),
 
-  ...orderHandlers(handle, {
-    identify: asCustomer,
-    price: ({ db }, user, body) => priceCart(db, user, body),
-    placed: ({ db }, user, order) => {
-      moveStock(db, user, order, -1, 'order_placed');
-      countUse(db, order, 1);
-      db.carts[user._id] = [];
-    },
-    cancelled: ({ db }, user, order) => {
-      moveStock(db, user, order, 1, 'order_cancelled');
-      countUse(db, order, -1);
-    },
-  }),
+  ...[orderHandlers, manageOrderHandlers, returnHandlers, salesHandlers, lowStockHandlers].flatMap(
+    (handlersOf) => handlersOf(handle, demoStore),
+  ),
 ];

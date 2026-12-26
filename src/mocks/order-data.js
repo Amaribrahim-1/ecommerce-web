@@ -1,13 +1,14 @@
+import { cairoDay, cairoDayOf } from '@/lib/format';
 import { newId } from './ids';
 
 // An order as the backend's docs/design/data-model.md describes it.
 const DAY = 24 * 60 * 60_000;
-const NUMBER_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const NUMBER_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function orderNumber(createdAt) {
   const values = crypto.getRandomValues(new Uint8Array(6));
   const ending = Array.from(values, (value) => NUMBER_LETTERS[value % NUMBER_LETTERS.length]);
-  return `ORD-${createdAt.slice(0, 10).replaceAll('-', '')}-${ending.join('')}`;
+  return `ORD-${cairoDayOf(createdAt).replaceAll('-', '')}-${ending.join('')}`;
 }
 
 // Everything is a copy: later changes to the catalog, the address or the coupon
@@ -19,6 +20,7 @@ export function makeOrder({ user, address, quote, createdAt = new Date().toISOSt
     _id: newId(),
     orderNumber: orderNumber(createdAt),
     userId: user._id,
+    customer: { _id: user._id, name: user.name, email: user.email, phone: user.phone },
     items: items.map(
       ({ variantId, productId, sku, title, size, color, unitPrice, quantity, lineTotal }) => ({
         variantId,
@@ -59,18 +61,24 @@ export function makeOrder({ user, address, quote, createdAt = new Date().toISOSt
 
 const NEXT = { pending: 'accepted', accepted: 'packing', packing: 'shipped', shipped: 'delivered' };
 
-// The staff's side of an order, one step on. Returns false at the end of the road.
-export function moveOn(order, { at = new Date().toISOString(), by = null } = {}) {
-  const status = NEXT[order.status];
-  if (!status) return false;
+export const nextStatus = (order) => NEXT[order.status];
+
+// The staff's side of an order, one step on. The caller checks that there is one.
+export function moveOn(order, { at = new Date().toISOString(), by, byRole, ...shipment }) {
+  const status = nextStatus(order);
   Object.assign(order, { status, updatedAt: at });
-  order.statusHistory.push({ status, at, by, byRole: 'order_operator' });
-  if (status === 'shipped') {
-    order.shipment = { carrier: 'Bosta', trackingNote: 'The courier calls before coming.' };
-    order.shipment.shippedAt = at;
-  }
-  if (status === 'delivered') order.shipment.deliveredAt = at;
-  return true;
+  order.statusHistory.push({ status, at, by, byRole });
+  if (status === 'shipped') order.shipment = { ...shipment, shippedAt: at };
+  if (status === 'delivered') order.shipment = { ...order.shipment, deliveredAt: at };
+}
+
+export function markPaid(order, { by, at = new Date().toISOString() }) {
+  Object.assign(order, {
+    paymentStatus: 'paid',
+    paidAt: at,
+    paymentConfirmedBy: by,
+    updatedAt: at,
+  });
 }
 
 export function cancel(order, { by, byRole, reason, at = new Date().toISOString() }) {
@@ -81,7 +89,7 @@ export function cancel(order, { by, byRole, reason, at = new Date().toISOString(
 
 // One coupon for each answer that a code can get.
 export function seedCoupons() {
-  const inDays = (days) => new Date(Date.now() + days * DAY).toISOString();
+  const inDays = (days) => cairoDay(cairoDayOf(Date.now() + days * DAY)).start;
   const coupon = (code, type, value, fields) => ({
     _id: newId(),
     code,
@@ -92,6 +100,7 @@ export function seedCoupons() {
     expiresAt: inDays(365),
     usedCount: 0,
     isActive: true,
+    createdAt: inDays(-40),
     ...fields,
   });
   return [
@@ -105,14 +114,17 @@ export function seedCoupons() {
   ];
 }
 
-// Mona's earlier orders: one in every status.
-export function seedOrders({ users, products }) {
-  const user = users.find(({ email }) => email === 'customer@demo.test');
-  const operator = users.find(({ role }) => role === 'order_operator');
+const ORDER_OPERATOR = 'order_operator';
+
+// Orders that one customer already placed. A plan is [days ago, steps that the
+// staff moved it on, [[sku, quantity]], { cancelledBy, reason, paid }].
+function ordersOf({ users, products }, email, plans) {
+  const user = users.find((item) => item.email === email);
+  const operator = users.find(({ role }) => role === ORDER_OPERATOR);
   const address = user?.addresses[0];
   if (!address) return [];
 
-  const lineOf = (sku, quantity) => {
+  const lineOf = ([sku, quantity]) => {
     for (const product of products) {
       const variant = product.variants.find((item) => item.sku === sku);
       if (!variant) continue;
@@ -130,47 +142,149 @@ export function seedOrders({ users, products }) {
     }
     return null;
   };
-  // `steps`: how many times the staff moved it on.
-  const order = (daysAgo, steps, skus, { cancelledBy, reason, paid } = {}) => {
+
+  return plans.flatMap(([daysAgo, steps, skus, { cancelledBy, reason, paid } = {}]) => {
     const at = (hours) => new Date(Date.now() - daysAgo * DAY + hours * 60 * 60_000).toISOString();
-    const items = skus.map(([sku, quantity]) => lineOf(sku, quantity)).filter(Boolean);
-    if (items.length === 0) return null;
+    const items = skus.map(lineOf).filter(Boolean);
+    if (items.length === 0) return [];
     const subtotal = items.reduce((sum, { lineTotal }) => sum + lineTotal, 0);
     const quote = { items, subtotal, discount: 0, shippingFee: 5000, currency: 'EGP' };
-    const made = makeOrder({
+    const order = makeOrder({
       user,
       address,
       quote: { ...quote, total: subtotal + quote.shippingFee },
       createdAt: at(0),
     });
+    const by = operator?._id ?? null;
     for (let step = 1; step <= steps; step += 1) {
-      moveOn(made, { at: at(step * 7), by: operator?._id ?? null });
+      const shipment = { carrier: 'Bosta', trackingNote: 'The courier calls before coming.' };
+      moveOn(order, {
+        at: at(step * 7),
+        by,
+        byRole: ORDER_OPERATOR,
+        ...(step === 3 && shipment),
+      });
     }
     if (cancelledBy) {
-      const by = cancelledBy === 'customer' ? user._id : (operator?._id ?? null);
-      cancel(made, { by, byRole: cancelledBy, reason, at: at(steps * 7 + 2) });
+      const who = cancelledBy === 'customer' ? user._id : by;
+      cancel(order, { by: who, byRole: cancelledBy, reason, at: at(steps * 7 + 2) });
     }
-    if (paid) Object.assign(made, { paymentStatus: 'paid', paidAt: at(steps * 7 + 3) });
-    return made;
-  };
+    if (paid) markPaid(order, { by, at: at(steps * 7 + 3) });
+    return [order];
+  });
+}
 
-  return [
-    order(60, 4, [['DKN-CHK-BLUE-M', 1]], { paid: true }),
-    order(41, 0, [['DKN-SCF-NAVY', 1]], { cancelledBy: 'customer' }),
-    order(33, 2, [['DKN-LIN-BEIGE-S', 1]], {
-      cancelledBy: 'order_operator',
-      reason: 'The last one had a torn seam. We are sorry.',
+// Mona's earlier orders: one in every status.
+export const seedOrders = (db) =>
+  ordersOf(db, 'customer@demo.test', [
+    [60, 4, [['DKN-CHK-BLUE-M', 1]], { paid: true }],
+    [41, 0, [['DKN-SCF-NAVY', 1]], { cancelledBy: 'customer' }],
+    [
+      33,
+      2,
+      [['DKN-LIN-BEIGE-S', 1]],
+      { cancelledBy: ORDER_OPERATOR, reason: 'The last one had a torn seam. We are sorry.' },
+    ],
+    [
+      9,
+      4,
+      [
+        ['DKN-SCF-GREY', 2],
+        ['DKN-TOT-SAND', 1],
+      ],
+    ],
+    [
+      2,
+      3,
+      [
+        ['DKN-CHK-BLUE-M', 2],
+        ['DKN-SCF-GREY', 1],
+        ['DKN-TOT-SAND', 1],
+      ],
+    ],
+    [1, 2, [['DKN-LIN-BEIGE-S', 1]]],
+    [0.4, 1, [['DKN-TOT-SAND', 1]]],
+  ]);
+
+const SHOPPERS = [
+  ['Dina Samy', 'dina@demo.test', '01023456789', 'giza', 'Dokki', 'Tahrir Street', '7'],
+  ['Tarek Aziz', 'tarek@demo.test', '01123456789', 'alexandria', 'Smouha', 'Fawzy Moaz', '22'],
+];
+
+// Two more customers, so that the staff's queue is not one person's, and two
+// returns: one to answer and one that is finished.
+export function seedStaffWork(db) {
+  const mona = db.users.find(({ email }) => email === 'customer@demo.test');
+  for (const [name, email, phone, governorate, city, street, building] of SHOPPERS) {
+    if (!mona || db.users.some((user) => user.email === email)) continue;
+    const address = { _id: newId(), label: 'Home', recipientName: name, phone, isDefault: true };
+    db.users.push({
+      ...mona,
+      _id: newId(),
+      name,
+      email,
+      phone,
+      addresses: [{ ...address, governorate, city, street, building }],
+    });
+  }
+  const dina = ordersOf(db, 'dina@demo.test', [
+    [20, 4, [['DKN-CHK-BLUE-M', 1]], { paid: true }],
+    [6, 4, [['DKN-SCF-GREY', 2]], { paid: true }],
+    [0.9, 0, [['DKN-LIN-BEIGE-S', 2]]],
+    [0.1, 0, [['DKN-CHK-BLUE-M', 1]]],
+  ]);
+  const tarek = ordersOf(db, 'tarek@demo.test', [
+    [12, 4, [['DKN-TOT-SAND', 2]], { paid: true }],
+    [3, 3, [['DKN-SCF-GREY', 1]]],
+    [0.5, 0, [['DKN-TOT-SAND', 1]]],
+  ]);
+  db.orders.push(...dina, ...tarek);
+
+  const at = (days) => new Date(Date.now() - days * DAY).toISOString();
+  db.returnRequests = [];
+  if (tarek[0]) {
+    const finished = makeReturn(tarek[0], {
+      items: [{ variantId: tarek[0].items[0].variantId, quantity: 1 }],
+      reason: 'The strap is shorter than I expected.',
+      createdAt: at(8),
+    });
+    for (const [status, days] of [
+      ['approved', 7.5],
+      ['received', 5],
+    ]) {
+      finished.statusHistory.push({ status, at: at(days), by: null });
+    }
+    Object.assign(finished, { status: 'received', refundStatus: 'refunded_manually' });
+    db.returnRequests.push(finished);
+  }
+  if (dina[1]) {
+    db.returnRequests.push(
+      makeReturn(dina[1], {
+        items: [{ variantId: dina[1].items[0].variantId, quantity: 1 }],
+        reason: 'One of the two has a hole near the edge.',
+        createdAt: at(1),
+      }),
+    );
+  }
+}
+
+// `items` has ids and quantities; the rest is copied from the order.
+export function makeReturn(order, { items, reason, createdAt = new Date().toISOString() }) {
+  return {
+    _id: newId(),
+    orderId: order._id,
+    orderNumber: order.orderNumber,
+    userId: order.userId,
+    customer: order.customer,
+    items: items.map(({ variantId, quantity }) => {
+      const { sku, title, size, color } = order.items.find((it) => it.variantId === variantId);
+      return { variantId, sku, title, size, color, quantity };
     }),
-    order(9, 4, [
-      ['DKN-SCF-GREY', 2],
-      ['DKN-TOT-SAND', 1],
-    ]),
-    order(2, 3, [
-      ['DKN-CHK-BLUE-M', 2],
-      ['DKN-SCF-GREY', 1],
-      ['DKN-TOT-SAND', 1],
-    ]),
-    order(1, 2, [['DKN-LIN-BEIGE-S', 1]]),
-    order(0.4, 1, [['DKN-TOT-SAND', 1]]),
-  ].filter(Boolean);
+    reason,
+    status: 'requested',
+    refundStatus: 'not_required',
+    statusHistory: [{ status: 'requested', at: createdAt, by: order.userId }],
+    createdAt,
+    updatedAt: createdAt,
+  };
 }

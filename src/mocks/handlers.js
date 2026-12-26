@@ -2,6 +2,7 @@ import { adminHandlers } from './admin-handlers';
 import { cartHandlers } from './cart-handlers';
 import { catalogAdminHandlers } from './catalog-admin-handlers';
 import { catalogHandlers } from './catalog-handlers';
+import { couponAdminHandlers } from './coupon-admin-handlers';
 import { authenticate, Failure, handle, mergePatch, ok, publicUser, readBody } from './core';
 import { checkoutHandlers } from './checkout-handlers';
 import { hash } from './db';
@@ -44,6 +45,7 @@ export const handlers = [
   ...checkoutHandlers,
   ...catalogAdminHandlers,
   ...adminHandlers,
+  ...couponAdminHandlers,
 
   handle(
     'post',

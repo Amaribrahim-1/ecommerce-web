@@ -48,7 +48,19 @@ function cairoOffset(time) {
   return (Number(hours) * 60 + Number(minutes)) * 60_000;
 }
 
+// The day in Cairo at that moment: "2026-07-01", as a date input wants it.
+const isoDay = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+export const cairoDayOf = (time) => isoDay.format(new Date(time));
+
 const DAY = 24 * 60 * 60_000;
+
+export const addDays = (day, count) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + count * DAY).toISOString().slice(0, 10);
 
 // The offset is read twice: summer time starts and ends at midnight in Cairo, so
 // the first answer can belong to the other side of the change.

@@ -36,6 +36,9 @@ export const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, { error: 'Must be 
 export const readParams = (params, ...names) =>
   check('params', params, z.object(Object.fromEntries(names.map((name) => [name, objectId]))));
 
+export const moment = (label) =>
+  z.iso.datetime({ offset: true, error: `${label} must be an ISO date and time` }).optional();
+
 // The pagination of every list.
 export const positiveInt = z.coerce.number().int().min(1);
 export const pagination = {
@@ -122,10 +125,14 @@ const handleWith =
 
 export const handle = handleWith({ load: loadDb, save: saveDb });
 
-// The orders that stand beside the real API (see real-api-orders.js) are kept
-// apart from the demo data.
+// The orders and returns that stand beside the real API (see real-api-parts.js)
+// are kept apart from the demo data.
 const LOCAL_ORDERS = 'dukkan.local-orders';
-export const handleLocalOrders = handleWith({
-  load: () => JSON.parse(localStorage.getItem(LOCAL_ORDERS)) ?? { orders: [] },
+export const handleLocal = handleWith({
+  load: () => ({
+    orders: [],
+    returnRequests: [],
+    ...JSON.parse(localStorage.getItem(LOCAL_ORDERS)),
+  }),
   save: (db) => localStorage.setItem(LOCAL_ORDERS, JSON.stringify(db)),
 });

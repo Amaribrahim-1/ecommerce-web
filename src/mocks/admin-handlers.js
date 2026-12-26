@@ -7,6 +7,7 @@ import {
   Failure,
   handle,
   mergePatch,
+  moment,
   newestFirst,
   objectId,
   ok,
@@ -54,8 +55,6 @@ const listUsersSchema = z.object({
   email: z.string().trim().toLowerCase().min(1).max(254).optional(),
 });
 
-const moment = (label) =>
-  z.iso.datetime({ offset: true, error: `${label} must be an ISO date and time` }).optional();
 const listAuditSchema = z
   .object({
     ...pagination,

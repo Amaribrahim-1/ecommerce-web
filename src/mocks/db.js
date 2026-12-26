@@ -1,7 +1,7 @@
 import { DEMO_CATEGORIES, DEMO_PRODUCTS } from './catalog';
 import { DEMO_PASSWORD } from './demo-mode';
 import { newId } from './ids';
-import { seedCoupons, seedOrders } from './order-data';
+import { seedCoupons, seedOrders, seedStaffWork } from './order-data';
 
 // The demo API's data. It lives in this browser's localStorage, so a reload
 // keeps it. Nothing here ever reaches the real API.
@@ -197,6 +197,10 @@ function upgrade(db) {
     seedAudit(db);
   }
   if (!db.orders) Object.assign(db, { coupons: seedCoupons(), orders: seedOrders(db) });
+  if (!db.returnRequests) {
+    for (const coupon of db.coupons) coupon.createdAt ??= coupon.startsAt;
+    seedStaffWork(db);
+  }
   return db;
 }
 

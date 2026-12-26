@@ -12,39 +12,58 @@ async function isApiRunning() {
 }
 
 // Asks without a token, so nothing can happen there: a route that exists
-// answers 401, one that does not answers 404.
-const ORDER_ROUTES = [
-  ['POST', '/orders'],
-  ['GET', '/users/me/orders'],
-  ['POST', `/users/me/orders/${'0'.repeat(24)}/cancel`],
-];
-async function hasOrders() {
+// answers 401, one that does not answers 404. A part is real only when all its
+// routes are.
+const ID = '0'.repeat(24);
+const PARTS = {
+  orders: [
+    ['POST', '/orders'],
+    ['GET', '/users/me/orders'],
+    ['POST', `/users/me/orders/${ID}/cancel`],
+  ],
+  manageOrders: [
+    ['GET', '/admin/orders'],
+    ['PATCH', `/admin/orders/${ID}/status`],
+    ['POST', `/admin/orders/${ID}/mark-paid`],
+    ['POST', `/admin/orders/${ID}/cancel`],
+  ],
+  returns: [
+    ['GET', '/users/me/return-requests'],
+    ['POST', `/users/me/orders/${ID}/return-requests`],
+    ['GET', '/admin/return-requests'],
+  ],
+  sales: [['GET', '/admin/reports/sales']],
+  lowStock: [['GET', '/admin/reports/low-stock']],
+};
+
+async function isMissing(routes) {
   try {
-    for (const [method, path] of ORDER_ROUTES) {
+    for (const [method, path] of routes) {
       const { status } = await fetch(API_URL + path, { method });
-      if (status === 404) return false;
+      if (status === 404) return true;
     }
-    return true;
-  } catch {
     return false;
+  } catch {
+    return true;
   }
 }
 
-async function chooseMode(setting) {
-  if (setting === 'off') return null;
-  if (setting === 'on' || !(await isApiRunning())) return 'all';
-  return (await hasOrders()) ? null : 'orders';
+async function missingParts() {
+  const names = Object.keys(PARTS);
+  const missing = await Promise.all(names.map((name) => isMissing(PARTS[name])));
+  return names.filter((_, index) => missing[index]);
 }
 
 // Development only (see src/main.jsx). Returns what the demo API answers (see
 // demo-mode.js).
 export async function startDemoApi(setting = 'auto') {
-  const mode = await chooseMode(setting);
-  if (!mode) return null;
+  if (setting === 'off') return null;
+  const mode = setting === 'on' || !(await isApiRunning()) ? 'all' : await missingParts();
+  if (mode.length === 0) return null;
   const handlers =
     mode === 'all'
       ? (await import('./handlers')).handlers
-      : (await import('./real-api-orders')).realApiOrderHandlers;
+      : (await import('./real-api-parts')).handlersOf(mode);
   await setupWorker(...handlers).start({ quiet: true, onUnhandledFrame: 'bypass' });
   return mode;
 }
