@@ -13,8 +13,8 @@ import {
 } from './core';
 import { cancel, makeOrder } from './order-data';
 
-// The customer's order endpoints, which the backend does not have yet (P5-T01,
-// P5-T04 and P5-T05), from its design documents. Like manage-order-, return- and
+// The customer's order endpoints: placing one as the backend does it (P5-T01),
+// the rest, which it does not have yet (P5-T04 and P5-T05), from its documents. Like manage-order-, return- and
 // report-handlers.js, they run in two places, and `store` holds what is
 // different: on the demo data (checkout-handlers.js), and beside the real API
 // (real-api-parts.js).
@@ -22,6 +22,7 @@ import { cancel, makeOrder } from './order-data';
 // store:
 // - identify(info, roles): who is asking, or a 401 or 403;
 // - price(info, user, body): { quote, address };
+// - place(info, user): the order that the real API made, or null to make it here;
 // - placed(info, user, order), cancelled(info, actor, order): stock and coupon;
 // - record(info, entry): one entry in the audit log;
 // - findOrder(info, id): a customer's own order that is not in `info.db`;
@@ -40,7 +41,7 @@ export const quoteSchema = z.object({
     .transform((code) => code || undefined),
 });
 const placeOrderSchema = quoteSchema.extend({
-  expectedTotal: z.int().min(0).optional(),
+  expectedTotal: z.int({ error: 'Expected total is required' }),
   paymentMethod: z.literal('cod'),
 });
 export const STATUSES = ['pending', 'accepted', 'packing', 'shipped', 'delivered', 'cancelled'];
@@ -65,10 +66,15 @@ export function orderHandlers(handle, store) {
   return [
     handleOwn('post', '/orders', async (info) => {
       const { user, db, request } = info;
+      const placed = await store.place?.(info, user);
+      if (placed) {
+        db.orders.push(placed);
+        return ok({ order: publicOrder(placed) }, { status: 201 });
+      }
       const { expectedTotal, ...body } = await readBody(request, placeOrderSchema);
       const { quote, address } = await store.price(info, user, body);
-      if (expectedTotal !== undefined && expectedTotal !== quote.total) {
-        throw new Failure(409, 'The total has changed; review it and confirm again');
+      if (expectedTotal !== quote.total) {
+        throw new Failure(409, 'The total of your order has changed', [{ total: quote.total }]);
       }
       const order = makeOrder({ user, address, quote });
       await store.placed(info, user, order);

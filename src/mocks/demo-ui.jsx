@@ -13,12 +13,15 @@ const accounts = [
 
 // With the real API, only these pages show anything made up.
 const PAGES = {
-  orders: /^\/(checkout|account\/orders)(\/|$)/,
+  placeOrder: /^\/checkout/,
+  orders: /^\/account\/orders(\/|$)/,
   manageOrders: /^\/dashboard\/orders(\/|$)/,
   returns: /^\/(account\/orders\/|dashboard\/returns)/,
   sales: /^\/dashboard\/sales/,
   lowStock: /^\/dashboard\/low-stock/,
 };
+
+const PART_TEXT = 'Demo page: the API does not have this part yet.';
 
 export function DemoBanner() {
   const { pathname } = useLocation();
@@ -32,7 +35,7 @@ export function DemoBanner() {
       <FlaskConicalIcon className="size-4 shrink-0" aria-hidden="true" />
       {isDemo()
         ? 'Demo data: the API is not running. Start it, then reload.'
-        : 'Demo page: the API does not have this part yet. Orders and returns are saved in this browser only.'}
+        : `${PART_TEXT} ${hasDemo('placeOrder') ? 'Orders and returns are saved in this browser only.' : 'New orders are saved in the API, but what happens to them next stays in this browser.'}`}
     </aside>
   );
 }

@@ -3,12 +3,10 @@ import { newId } from './ids';
 
 // An order as the backend's docs/design/data-model.md describes it.
 const DAY = 24 * 60 * 60_000;
-const NUMBER_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function orderNumber(createdAt) {
-  const values = crypto.getRandomValues(new Uint8Array(6));
-  const ending = Array.from(values, (value) => NUMBER_LETTERS[value % NUMBER_LETTERS.length]);
-  return `ORD-${cairoDayOf(createdAt).replaceAll('-', '')}-${ending.join('')}`;
+  const ending = crypto.randomUUID().slice(0, 8).toUpperCase();
+  return `ORD-${cairoDayOf(createdAt).replaceAll('-', '')}-${ending}`;
 }
 
 // Everything is a copy: later changes to the catalog, the address or the coupon

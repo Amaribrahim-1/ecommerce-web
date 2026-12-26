@@ -16,8 +16,8 @@ async function isApiRunning() {
 // routes are.
 const ID = '0'.repeat(24);
 const PARTS = {
+  placeOrder: [['POST', '/orders']],
   orders: [
-    ['POST', '/orders'],
     ['GET', '/users/me/orders'],
     ['POST', `/users/me/orders/${ID}/cancel`],
   ],
