@@ -9,7 +9,7 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 | [ ] | F1 Foundation and accounts | Phase 2 | ready |
 | [ ] | F2 Store and cart | Phase 3, P4-T02, P4-T03 | ready |
 | [ ] | F3 Dashboard: catalog and administration | P2-T05, P2-T10, Phase 3, P4-T01 | ready |
-| [ ] | F4 Checkout and customer orders | P4-T05, P4-T06, Phase 5 | quote ready, orders not built |
+| [ ] | F4 Checkout and customer orders | P4-T05, P4-T06, Phase 5 | quote ready, `POST /orders` started |
 | [ ] | F5 Dashboard: coupons, orders, reports | P4-T04, Phase 6, P7-T02 to P7-T04 | coupons ready, rest not built |
 
 ---
@@ -80,3 +80,5 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 - An order can go from placed to delivered and paid using the UI only.
 - No mock is left for an endpoint that exists.
 - `api-gaps.md` has no open row that breaks a screen.
+
+**State (2026-12-27):** built. On the demo API, at phone and desktop width, an order goes from placed to delivered and paid through the UI only, and no open row in `api-gaps.md` breaks a screen. The real API has coupons, so they are not mocked there, but no staff login was available to try them. `POST /orders` exists there but is half written (it saves nothing yet), so all of the customer's orders stay mocked until its three routes exist. Left: log in as an admin on the real API and add, edit and stop a coupon; when Phases 5 to 7 are done, compare the guesses in `api-gaps.md` with their code and repeat the order's path. Tick F5 after that.

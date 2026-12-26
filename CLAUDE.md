@@ -61,7 +61,7 @@ React, Vite, React Router, TanStack Query, Tailwind CSS, shadcn/ui, React Hook F
 - **English UI, left to right:** the product search index uses English word rules.
 - **Token in `localStorage`, behind one module:** there is no refresh token, so keeping it in memory would log the user out on every reload, and `sessionStorage` would do it in every new tab. Cost: an XSS bug could read it, so never render raw HTML. The token lives one day by default.
 - **Demo API when the backend is off (development only):** `src/mocks/start.js` checks `/health` at startup. If nothing answers, MSW answers instead, a yellow bar says so, and the data and session use their own storage keys. `VITE_DEMO=on|off` forces it. When an endpoint it covers (auth, account, catalog, cart, quote) changes in the backend, change `src/mocks/` too.
-- **Orders beside the real API (development only):** while the running API has no order routes, `src/mocks/real-api-orders.js` answers only those. Price, address and cart are real (placing an order really empties the cart); the order stays in this browser, stock and coupon uses do not change. `start.js` asks the API for the routes at every load and steps aside when all three exist. Both demos share `order-handlers.js`; delete `real-api-orders.js` when Phase 5 is done.
+- **Missing parts beside the real API (development only):** `start.js` lists five parts (`orders`, `manageOrders`, `returns`, `sales`, `lowStock`) and asks the running API for their routes at every load. `src/mocks/real-api-parts.js` answers only the parts that miss a route, so a half-built one stays mocked: an order placed for real could not be opened. Price, address and cart are real (placing an order really empties the cart); orders and returns stay in this browser, stock and coupon uses do not change. Delete the file when Phase 7 is done.
 - **The store is called Dukkan.** Petrol, saffron, one awning motif; tokens live in `src/index.css`. Light theme only.
 - **Staff are kept out of the whole store, not only the account pages.** `/` sends them to `/dashboard`; anything else shows a 403 page. To see the store as a shopper, log out.
 - **Forms validate on submit, then on change; never on blur.** An error that appears on blur moves the submit button away from the click.
@@ -75,5 +75,9 @@ React, Vite, React Router, TanStack Query, Tailwind CSS, shadcn/ui, React Hook F
 - **First stock is a second request** after a product or variant is created. If it fails, the product stays and the page names the SKUs without stock.
 - **Dialogs opened from state use `src/components/shared/dialogs.jsx`**: it gives the focus back to the button that opened them.
 - **Dashboard list filters use `useUrlFilters`**, which starts from the address bar so two quick changes do not undo each other.
+- **Staff order actions come from the server's `allowedActions`**, and all of them are sent by `sendAction` (`src/features/manage-orders/api.js`), the one place to change when Phase 6 decides its endpoints.
+- **Returns have no page of their own for customers:** they are asked for and followed on the order page.
+- **Days in filters, coupons and reports are Cairo days in the URL and the form, UTC moments for the API** (`src/lib/day-range.js`).
+- **At most 4 end-to-end workers.** More of them, or a second Vite server, did not make the run faster, and the computer went off during a run with 8.
 - **The end-to-end tests have their own Vite cache folder** (`E2E` in `vite.config.js`), so they run while `npm run dev` is open.
 - **Checks:** `npm run lint`, `npm test`, `npm run test:e2e` (demo API, port 5199, the installed Chrome, desktop and phone).

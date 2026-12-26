@@ -17,6 +17,8 @@ The backend is the source of truth. This file holds what the frontend needs but 
 | `POST /checkout/quote` | Nothing tells a customer which governorates have delivery before they choose an address. | Says it at checkout, after the address is chosen. | A public list of the governorates with an active zone, with the fee. |
 | Auth routes, `429` | `Retry-After` is sent, but CORS does not expose it, so the browser hides it from the page. | Always says "wait 15 minutes". | Add `exposedHeaders: ['Retry-After']` to the `cors()` options in `app.js`. |
 
+| `GET /admin/audit-logs`, filters | `action` and `entityType` accept only a fixed list, which has nothing for orders and returns yet. | Has the texts for those entries, but leaves them out of the filter, because the API would refuse them. | Add the order and return actions to `AUDIT_ACTIONS` in Phases 6 and 7; then add them to `FILTER_ACTIONS` and `FILTER_ENTITIES` in `src/features/audit/filters.js`. |
+
 ## Known limits (no change needed)
 
 - With Resend's test sender, the reset email reaches only the Resend account's own address.
@@ -24,14 +26,18 @@ The backend is the source of truth. This file holds what the frontend needs but 
 
 ## Guesses (the endpoint does not exist yet)
 
-Mocks follow these. Check each one against the real code when its task is done.
+Mocks follow these. Check each one against the real code when its task is done. `src/mocks/start.js` lists the routes of each part; a part goes to the real API by itself when all its routes exist.
 
 | Backend task | Endpoint | Guess |
 |---|---|---|
-| P5-T01 | `POST /orders` | Body `{ addressId, couponCode?, expectedTotal, paymentMethod: "cod" }`, answer `201 { order }`, fields as in the backend's `docs/design/data-model.md`. A different total is a `409`; the new total is not needed in it, because the page asks for a new quote after every refusal. The cart is emptied. |
+| P5-T01 | `POST /orders` | Body `{ addressId, couponCode?, expectedTotal, paymentMethod: "cod" }`, answer `201 { order }`, fields as in the backend's `docs/design/data-model.md`. A different total is a `409`; the new total is not needed in it, because the page asks for a new quote after every refusal. The cart is emptied. **Seen on 2026-12-27, half written:** the order model matches; `placeOrderSchema` has no `expectedTotal` yet, so a changed total would be accepted without asking the customer. It is in the backend's own plan for this task. |
 | P5-T04, P5-T05 | `/users/me/orders` | `GET /` with `status`, `page`, `limit`, answers `{ orders }` with whole orders and `meta`. `GET /:id` and `POST /:id/cancel` (optional `reason`) answer `{ order }`. Cancelling too late is a `409`. An order item has no slug and no image, so it has no picture and no link to the product. |
-| P6-T01 | `/admin/orders` | List with filters, and `GET /:id` with the allowed next actions. |
-| P6-T02 | Status change | Either one `PATCH /:id/status` or one endpoint per action. Open, so it stays behind one function. |
-| P6-T03, P6-T04 | `/admin/orders/:id/mark-paid`, `/cancel` | `POST`; cancelling needs a `reason`. |
-| P7-T02, P7-T03 | `/admin/reports/sales`, `/low-stock` | `GET` with a date range, and with a `threshold`. |
-| P7-T04 | Return requests | As written in the backend's phase 7 file. |
+| P6-T01 | `/admin/orders` | `GET /` with `status` (one or more, with commas), `paymentStatus`, `orderNumber`, `email`, `from`, `to` (UTC moments), `sort` (`createdAt` or `-createdAt`), `page`, `limit`. Answers `{ orders }` and `meta`: whole orders, each with `customer { _id, name, email, phone }`. `GET /:id` answers `{ order }` with `allowedActions`: the next status, `paid`, `cancelled`. |
+| P6-T02 | `/admin/orders/:id/status` | `PATCH` with `{ status, carrier?, trackingNote? }`, answers `{ order }`. A move that is not allowed is a `409`. If the backend chooses one endpoint per action, only `sendAction` in `src/features/manage-orders/api.js` changes. |
+| P6-T03, P6-T04 | `/admin/orders/:id/mark-paid`, `/cancel` | `POST`, answers `{ order }`. Cancelling needs a `reason`. A wrong state is a `409`. |
+| P7-T02 | `/admin/reports/sales` | `GET` with `from` and `to` (at most 366 days), answers `{ report: { from, to, revenue, paidOrders, averageOrderValue, ordersByStatus, couponOrders, totalDiscount } }`. An order belongs to the day it was placed. |
+| P7-T03 | `/admin/reports/low-stock` | `GET` with `threshold`, `page`, `limit`, answers `{ variants: [{ variantId, productId, title, sku, size, color, stock }] }` and `meta`. |
+| P7-T04 | Return requests, customer | `POST /users/me/orders/:id/return-requests` with `{ items: [{ variantId, quantity }], reason }`. `GET /users/me/return-requests`: the page reads the newest 100 and picks those of the order, so an `orderId` filter would help. Allowed for 14 days after delivery, one open request for each order. |
+| P7-T04 | Return requests, staff | `GET /admin/return-requests` with `status`; `PATCH /:id` with `{ status }` or `{ refundStatus: "refunded_manually" }`. A request has `orderNumber`, `customer`, and the title, SKU, size and color of its items. `received` makes the refund `pending`. |
+
+Two wishes for P7-T04: a reason when staff refuse a return, because the customer sees only "Refused" today, and the last day for a return on the order, because the UI cannot know the server's 14 days.
