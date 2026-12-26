@@ -29,6 +29,10 @@ const facts = [
 
 const WINDOW_SIZE = 3;
 const NEW_COUNT = 8;
+const CATEGORY_SKELETONS = 6;
+
+// The skeleton uses the same classes, so the page does not move when it is replaced.
+const WINDOW_ITEM = '-mx-[4%] -mb-[3%] min-w-0 flex-1 nth-2:grow-[1.3]';
 
 // The shop window: the three newest products standing on a shelf.
 function ShopWindow({ products }) {
@@ -37,7 +41,7 @@ function ShopWindow({ products }) {
       <ul className="flex items-end px-2 pt-6">
         {products
           ? products.map(({ _id, title, slug, image }) => (
-              <li key={_id} className="-mx-[4%] -mb-[3%] min-w-0 flex-1 nth-2:grow-[1.3]">
+              <li key={_id} className={WINDOW_ITEM}>
                 <Link
                   to={`/products/${slug}`}
                   className="block rounded-xl transition-transform duration-300 outline-none hover:-translate-y-1.5 focus-visible:ring-3 focus-visible:ring-ring"
@@ -47,8 +51,10 @@ function ShopWindow({ products }) {
               </li>
             ))
           : Array.from({ length: WINDOW_SIZE }, (_, index) => (
-              <li key={index} className="flex-1 p-3">
-                <Skeleton className="aspect-square bg-card/70" />
+              <li key={index} className={WINDOW_ITEM}>
+                <div className="aspect-square p-[14%]">
+                  <Skeleton className="size-full bg-card/70" />
+                </div>
               </li>
             ))}
       </ul>
@@ -66,12 +72,20 @@ function SectionTitle({ children, link }) {
   );
 }
 
+// Without `categories` it keeps their place while they load.
 function Categories({ categories }) {
   return (
     <section className="py-10">
       <SectionTitle>Shop by category</SectionTitle>
       <ul className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
-        {categories.map(({ _id, name, slug, description }) => (
+        {!categories &&
+          Array.from({ length: CATEGORY_SKELETONS }, (_, index) => (
+            <li key={index} className="border-t py-5">
+              <Skeleton className="h-7 w-1/2" />
+              <Skeleton className="mt-1 h-5 w-3/4" />
+            </li>
+          ))}
+        {categories?.map(({ _id, name, slug, description }) => (
           <li key={_id} className="border-t">
             <Link
               to={productsPath({ category: slug })}
@@ -101,7 +115,7 @@ function Categories({ categories }) {
 
 export default function HomePage() {
   const { user } = useAuth();
-  const { data: categories } = useCategories();
+  const { data: categories, isPending: categoriesPending } = useCategories();
   const { data, error, refetch } = useNewestProducts(WINDOW_SIZE + NEW_COUNT);
 
   const products = data?.products;
@@ -146,7 +160,7 @@ export default function HomePage() {
         {hasWindow && <ShopWindow products={inWindow} />}
       </section>
 
-      {categories?.length > 0 && <Categories categories={categories} />}
+      {(categoriesPending || categories?.length > 0) && <Categories categories={categories} />}
 
       {!isEmpty && (
         <section className="py-10">
