@@ -9,7 +9,7 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 | [ ] | F1 Foundation and accounts | Phase 2 | ready |
 | [ ] | F2 Store and cart | Phase 3, P4-T02, P4-T03 | ready |
 | [ ] | F3 Dashboard: catalog and administration | P2-T05, P2-T10, Phase 3, P4-T01 | ready |
-| [ ] | F4 Checkout and customer orders | P4-T05, P4-T06, Phase 5 | not built |
+| [ ] | F4 Checkout and customer orders | P4-T05, P4-T06, Phase 5 | quote ready, orders not built |
 | [ ] | F5 Dashboard: coupons, orders, reports | P4-T04, Phase 6, P7-T02 to P7-T04 | coupons ready, rest not built |
 
 ---
@@ -66,6 +66,8 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 - The whole path from cart to order works on mocks, then again on the real API when it exists.
 - If the total changes before the order is placed, the customer sees the new total and confirms again.
 - Coupon errors, "we do not deliver there" and short stock each have their own message.
+
+**State (2026-12-26):** built. The whole list passes on the demo API, at phone and desktop width. On the real API, the quote, the delivery fee, a governorate without delivery and an unknown coupon code were checked in Chrome. Orders are still mocked there (see "Orders beside the real API" in `CLAUDE.md`). Left: when Phase 5 is done, compare the guesses in `api-gaps.md` with its code, then place and cancel an order on the real API, once with a coupon that works. Tick F4 after that.
 
 ## F5 Dashboard: coupons, orders, reports
 

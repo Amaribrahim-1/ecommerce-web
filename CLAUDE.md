@@ -60,7 +60,8 @@ React, Vite, React Router, TanStack Query, Tailwind CSS, shadcn/ui, React Hook F
 - **Vite SPA, not Next.js:** most screens are behind a login, and the API is already a separate server. A Next server in between would also make every login come from one IP for the backend's rate limiter.
 - **English UI, left to right:** the product search index uses English word rules.
 - **Token in `localStorage`, behind one module:** there is no refresh token, so keeping it in memory would log the user out on every reload, and `sessionStorage` would do it in every new tab. Cost: an XSS bug could read it, so never render raw HTML. The token lives one day by default.
-- **Demo API when the backend is off (development only):** `src/mocks/start.js` checks `/health` at startup. If nothing answers, MSW answers instead, a yellow bar says so, and the data and session use their own storage keys. `VITE_DEMO=on|off` forces it. When an endpoint it covers (auth, account, catalog, cart) changes in the backend, change `src/mocks/` too.
+- **Demo API when the backend is off (development only):** `src/mocks/start.js` checks `/health` at startup. If nothing answers, MSW answers instead, a yellow bar says so, and the data and session use their own storage keys. `VITE_DEMO=on|off` forces it. When an endpoint it covers (auth, account, catalog, cart, quote) changes in the backend, change `src/mocks/` too.
+- **Orders beside the real API (development only):** while the running API has no order routes, `src/mocks/real-api-orders.js` answers only those. Price, address and cart are real (placing an order really empties the cart); the order stays in this browser, stock and coupon uses do not change. `start.js` asks the API for the routes at every load and steps aside when all three exist. Both demos share `order-handlers.js`; delete `real-api-orders.js` when Phase 5 is done.
 - **The store is called Dukkan.** Petrol, saffron, one awning motif; tokens live in `src/index.css`. Light theme only.
 - **Staff are kept out of the whole store, not only the account pages.** `/` sends them to `/dashboard`; anything else shows a 403 page. To see the store as a shopper, log out.
 - **Forms validate on submit, then on change; never on blur.** An error that appears on blur moves the submit button away from the click.
@@ -68,9 +69,11 @@ React, Vite, React Router, TanStack Query, Tailwind CSS, shadcn/ui, React Hook F
 - **List filters and the chosen size and color live in the URL.** That is what makes links shareable and brings a guest back to the same choice after login. `src/features/catalog/filters.js` drops values the API would refuse, and holds prices in pounds in the URL, piasters for the API.
 - **Guests have no cart.** "Add to cart" sends them to login; they press it again after. Nothing is added behind their back.
 - **Cart changes run one at a time** (a shared mutation `scope`), and each answer replaces the cached cart.
+- **After a refused order the page asks for a new quote** and shows what that says: a new total to accept, or the reason. The refusal's own text is only the fallback. Without an answer (network, `5xx`) it says the order may exist and links to the orders.
 - **Demo products:** `src/mocks/catalog.js` feeds the demo API and `npm run seed:demo` (real API, asks for a staff login, only adds). Photos come from DummyJSON's public CDN.
 - **Staff data is read again after every change** (`src/features/dashboard/api.js`), also after a refused one, because a `404` or `409` means the screen was old.
 - **First stock is a second request** after a product or variant is created. If it fails, the product stays and the page names the SKUs without stock.
 - **Dialogs opened from state use `src/components/shared/dialogs.jsx`**: it gives the focus back to the button that opened them.
 - **Dashboard list filters use `useUrlFilters`**, which starts from the address bar so two quick changes do not undo each other.
+- **The end-to-end tests have their own Vite cache folder** (`E2E` in `vite.config.js`), so they run while `npm run dev` is open.
 - **Checks:** `npm run lint`, `npm test`, `npm run test:e2e` (demo API, port 5199, the installed Chrome, desktop and phone).
