@@ -95,11 +95,34 @@ export const router = createBrowserRouter([
                     path: 'products/:id',
                     lazy: page(() => import('@/features/manage-products/edit-product-page')),
                   },
+                  {
+                    path: 'low-stock',
+                    lazy: page(() => import('@/features/reports/low-stock-page')),
+                  },
+                ],
+              },
+              {
+                element: <RequireRole roles={ACCESS.orders} />,
+                children: [
+                  {
+                    path: 'orders',
+                    lazy: page(() => import('@/features/manage-orders/orders-page')),
+                  },
+                  {
+                    path: 'orders/:id',
+                    lazy: page(() => import('@/features/manage-orders/order-page')),
+                  },
+                  {
+                    path: 'returns',
+                    lazy: page(() => import('@/features/manage-returns/returns-page')),
+                  },
                 ],
               },
               {
                 element: <RequireRole roles={ACCESS.adminOnly} />,
                 children: [
+                  { path: 'sales', lazy: page(() => import('@/features/reports/sales-page')) },
+                  { path: 'coupons', lazy: page(() => import('@/features/coupons/coupons-page')) },
                   { path: 'shipping', lazy: page(() => import('@/features/shipping/zones-page')) },
                   { path: 'staff', lazy: page(() => import('@/features/staff/staff-page')) },
                   { path: 'audit-log', lazy: page(() => import('@/features/audit/audit-page')) },

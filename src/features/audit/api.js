@@ -1,4 +1,5 @@
 import { keepPreviousData } from '@tanstack/react-query';
+import { useCouponNames } from '@/features/coupons/api';
 import { useAdminQuery } from '@/features/dashboard/api';
 import { useWholeCatalog } from '@/features/manage-products/api';
 import { variantName } from '@/features/manage-products/product-facts';
@@ -30,7 +31,10 @@ export function useNames(entityTypes) {
   const { data: zones } = useZones({ enabled: needs('ShippingZone') });
   const { data: catalog } = useWholeCatalog({ enabled: needs('Variant') || needs('Product') });
 
+  const { data: coupons } = useCouponNames({ enabled: needs('Coupon') });
+
   const names = new Map();
+  for (const { _id, code } of coupons ?? []) names.set(_id, code);
   for (const { _id, name } of staff?.users ?? []) names.set(_id, name);
   for (const { _id, name } of zones ?? []) names.set(_id, name);
   for (const { _id, title, variants } of catalog?.products ?? []) {

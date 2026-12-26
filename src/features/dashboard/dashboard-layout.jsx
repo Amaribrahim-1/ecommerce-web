@@ -24,17 +24,17 @@ const account = [
 ];
 
 const item =
-  'flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-white/80 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-3 focus-visible:ring-white/60 aria-[current=page]:bg-white/15 aria-[current=page]:text-white';
+  'flex h-10 w-full lg:h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium text-white/80 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-3 focus-visible:ring-white/60 aria-[current=page]:bg-white/15 aria-[current=page]:text-white';
 
 function SidebarContent({ user, onNavigate }) {
-  const groups = [overview, sectionsFor(user.role).filter(({ to }) => to), account];
+  const groups = [overview, sectionsFor(user.role), account];
   return (
     <div className="flex flex-1 flex-col gap-6">
       <nav aria-label="Dashboard" className="flex-1 divide-y divide-white/20">
         {groups
           .filter((links) => links.length > 0)
           .map((links) => (
-            <ul key={links[0].to} className="space-y-1 py-3 first:pt-0">
+            <ul key={links[0].to} className="space-y-1 py-3 first:pt-0 lg:space-y-0.5">
               {links.map(({ to, end, title, icon: Icon }) => (
                 <li key={to}>
                   <NavLink to={to} end={end} onClick={onNavigate} className={item}>
@@ -64,7 +64,7 @@ export default function DashboardLayout() {
   return (
     <div className="min-h-svh lg:grid lg:grid-cols-[16rem_1fr]">
       <SkipLink />
-      <aside className="sticky top-0 hidden h-svh flex-col gap-8 overflow-y-auto bg-primary px-4 py-6 text-primary-foreground lg:flex">
+      <aside className="sticky top-0 hidden h-svh flex-col gap-6 overflow-y-auto bg-primary px-4 py-6 text-primary-foreground lg:flex">
         <Logo to="/dashboard" className="px-3" />
         <SidebarContent user={user} />
       </aside>

@@ -1,4 +1,6 @@
 import { STOCK_REASONS } from '@/features/manage-products/stock-reasons';
+import { PAYMENT_LABELS, statusLabel } from '@/features/orders/status';
+import { refundLabel, returnStatusLabel } from '@/features/returns/status';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import { GOVERNORATES } from '@/lib/governorates';
 import { ROLE_LABELS } from '@/lib/roles';
@@ -18,7 +20,15 @@ export const ACTION_LABELS = {
   'user.status_changed': 'Account activated or deactivated',
   'coupon.created': 'Coupon added',
   'coupon.changed': 'Coupon changed',
+  'order.status_changed': 'Order moved on',
+  'order.payment_status_changed': 'Payment changed',
+  'return_request.status_changed': 'Return moved on',
 };
+
+// The filter refuses what the API does not know, and it does not have orders and
+// returns yet (see docs/api-gaps.md).
+const isKnownToApi = (name) => !/^(order|return)/i.test(name);
+export const FILTER_ACTIONS = Object.keys(ACTION_LABELS).filter(isKnownToApi);
 
 export const ENTITY_LABELS = {
   Product: 'product',
@@ -26,7 +36,10 @@ export const ENTITY_LABELS = {
   User: 'account',
   ShippingZone: 'shipping zone',
   Coupon: 'coupon',
+  Order: 'order',
+  ReturnRequest: 'return',
 };
+export const FILTER_ENTITIES = Object.keys(ENTITY_LABELS).filter(isKnownToApi);
 
 // Written by orders, so the stock form does not offer them.
 const ORDER_REASONS = {
@@ -65,6 +78,8 @@ const readers = {
   usageLimit: ['Uses', String],
   startsAt: ['Starts', formatDateTime],
   expiresAt: ['Ends', formatDateTime],
+  paymentStatus: ['Payment', (status) => PAYMENT_LABELS[status] ?? status],
+  refundStatus: ['Refund', refundLabel],
 };
 
 // Ids and names that the subject line already shows.
@@ -78,6 +93,9 @@ function readValue(field, value, entry) {
     const type = entry.after?.type ?? entry.before?.type;
     if (type === 'percent') return `${value}%`;
     return type === 'fixed' ? formatMoney(value) : String(value);
+  }
+  if (field === 'status') {
+    return entry.entityType === 'ReturnRequest' ? returnStatusLabel(value) : statusLabel(value);
   }
   try {
     const read = readers[field]?.[1];

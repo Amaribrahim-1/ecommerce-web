@@ -1,17 +1,33 @@
 import {
+  ChartColumnIcon,
   HistoryIcon,
   PackageIcon,
+  PackageMinusIcon,
   ShirtIcon,
   TagsIcon,
   TicketPercentIcon,
   TruckIcon,
+  Undo2Icon,
   UsersIcon,
 } from 'lucide-react';
 import { ACCESS } from '@/lib/roles';
 
-// The parts of the dashboard and who sees them. A section without `to` has no
-// screens yet.
-export const SECTIONS = [
+// The parts of the dashboard and who sees them.
+const SECTIONS = [
+  {
+    title: 'Orders',
+    text: 'Confirm, pack and ship orders, and confirm their cash.',
+    roles: ACCESS.orders,
+    to: '/dashboard/orders',
+    icon: PackageIcon,
+  },
+  {
+    title: 'Returns',
+    text: 'Answer customers who want to give items back.',
+    roles: ACCESS.orders,
+    to: '/dashboard/returns',
+    icon: Undo2Icon,
+  },
   {
     title: 'Categories',
     text: 'Group products so customers can find them.',
@@ -27,15 +43,24 @@ export const SECTIONS = [
     icon: ShirtIcon,
   },
   {
-    title: 'Orders',
-    text: 'Accept, pack and ship orders, and confirm cash payments.',
-    roles: ACCESS.orders,
-    icon: PackageIcon,
+    title: 'Low stock',
+    text: 'What is sold out or about to be.',
+    roles: ACCESS.catalog,
+    to: '/dashboard/low-stock',
+    icon: PackageMinusIcon,
+  },
+  {
+    title: 'Sales',
+    text: 'Money, orders and discounts between two days.',
+    roles: ACCESS.adminOnly,
+    to: '/dashboard/sales',
+    icon: ChartColumnIcon,
   },
   {
     title: 'Coupons',
-    text: 'Create discount codes and end them.',
+    text: 'Create discount codes and stop them.',
     roles: ACCESS.adminOnly,
+    to: '/dashboard/coupons',
     icon: TicketPercentIcon,
   },
   {

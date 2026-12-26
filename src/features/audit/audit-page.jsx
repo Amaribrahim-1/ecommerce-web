@@ -1,19 +1,18 @@
 import { ArrowRightIcon, HistoryIcon, XIcon } from 'lucide-react';
-import { useState } from 'react';
 import { Link } from 'react-router';
+import { DayRangeInputs } from '@/components/shared/day-input';
 import { PageHeader } from '@/components/shared/page';
 import { Pagination } from '@/components/shared/pagination';
 import { Rows, RowsSkeleton } from '@/components/shared/rows';
 import { EmptyState, ErrorState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { formatDateTime } from '@/lib/format';
 import { useUrlFilters } from '@/lib/use-url-filters';
 import { useAuditLogs, useNames } from './api';
-import { ACTION_LABELS, actorOf, describeEntry, subjectOf } from './describe';
-import { readFilters, withDay } from './filters';
+import { actionLabel, actorOf, describeEntry, FILTER_ACTIONS, subjectOf } from './describe';
+import { readFilters } from './filters';
 
 // A list breaks between its items, not inside a SKU.
 const Value = ({ value }) =>
@@ -88,43 +87,8 @@ function EntryRow({ entry, names }) {
   );
 }
 
-// While a year is typed the browser already reports years like 0002, so the
-// filter changes only for a year that makes sense, and the input keeps the rest.
-function DayInput({ value, onChange, ...props }) {
-  const [draft, setDraft] = useState(value);
-  const [shown, setShown] = useState(value);
-  if (shown !== value) {
-    setShown(value);
-    setDraft(value);
-  }
-  return (
-    <Input
-      {...props}
-      type="date"
-      value={draft}
-      onChange={(event) => {
-        const day = event.target.value;
-        setDraft(day);
-        if (!day || day >= '2000') onChange(day);
-      }}
-    />
-  );
-}
-
 function Filters({ filters, staff, onChange }) {
   const isUnknownActor = filters.actorId && !staff.some(({ _id }) => _id === filters.actorId);
-  const day = (name, label) => (
-    <div className="min-w-0">
-      <Label htmlFor={`audit-${name}`} className="mb-1.5 text-muted-foreground">
-        {label}
-      </Label>
-      <DayInput
-        id={`audit-${name}`}
-        value={filters[name]}
-        onChange={(value) => onChange((latest) => withDay(latest, name, value))}
-      />
-    </div>
-  );
   return (
     <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
       <div className="col-span-2 lg:col-span-1">
@@ -137,9 +101,9 @@ function Filters({ filters, staff, onChange }) {
           onChange={(event) => onChange({ action: event.target.value })}
         >
           <NativeSelectOption value="">Everything</NativeSelectOption>
-          {Object.entries(ACTION_LABELS).map(([action, label]) => (
+          {FILTER_ACTIONS.map((action) => (
             <NativeSelectOption key={action} value={action}>
-              {label}
+              {actionLabel(action)}
             </NativeSelectOption>
           ))}
         </NativeSelect>
@@ -166,8 +130,7 @@ function Filters({ filters, staff, onChange }) {
           ))}
         </NativeSelect>
       </div>
-      {day('from', 'From')}
-      {day('to', 'To')}
+      <DayRangeInputs id="audit" filters={filters} onChange={onChange} />
     </div>
   );
 }
