@@ -25,7 +25,7 @@ export default defineConfig({
   webServer: {
     command: `npx vite --port ${port}`,
     url: `http://localhost:${port}`,
-    env: { VITE_DEMO: 'on' },
+    env: { VITE_DEMO: 'on', E2E: 'true' },
     reuseExistingServer: true,
   },
 });
