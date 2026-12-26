@@ -43,11 +43,11 @@ export function AddressForm({ address, user, onSaved, onCancel }) {
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
-      await saveAddress.mutateAsync({
+      const saved = await saveAddress.mutateAsync({
         id: address?._id,
         values: toRequest(values, Boolean(address)),
       });
-      onSaved();
+      onSaved(saved.address);
     } catch (error) {
       showApiError(error, { setError: form.setError, fields });
     }

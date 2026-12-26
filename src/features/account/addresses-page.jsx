@@ -1,4 +1,4 @@
-import { MapPinIcon, PencilIcon, PhoneIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { MapPinIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog, FormDialog } from '@/components/shared/dialogs';
@@ -10,8 +10,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { useAuth } from '@/features/auth/api';
 import { errorMessage } from '@/lib/api-error';
-import { GOVERNORATES } from '@/lib/governorates';
 import { AddressForm } from './address-form';
+import { AddressText } from './address-text';
 import { useAddresses, useDeleteAddress, useSetDefaultAddress } from './api';
 import { MAX_ADDRESSES } from './schemas';
 
@@ -32,19 +32,7 @@ function AddressCard({ address, onEdit, onDelete }) {
         {address.isDefault && <Badge className="bg-saffron text-foreground">Default</Badge>}
       </div>
       <address className="flex-1 space-y-0.5 text-sm [overflow-wrap:anywhere] not-italic">
-        <p className="font-medium">{address.recipientName}</p>
-        <p>
-          {address.building} {address.street}
-          {address.apartment && `, ${address.apartment}`}
-        </p>
-        <p>
-          {address.city}, {GOVERNORATES[address.governorate] ?? address.governorate}
-        </p>
-        <p className="flex items-center gap-1.5 pt-1 text-muted-foreground">
-          <PhoneIcon className="size-3.5" aria-hidden="true" />
-          {address.phone}
-        </p>
-        {address.notes && <p className="pt-1 text-muted-foreground">{address.notes}</p>}
+        <AddressText address={address} />
       </address>
       <div className="-mb-1 -ml-3 flex flex-wrap items-center gap-1">
         <Button variant="ghost" size="sm" onClick={onEdit} aria-label={`Edit ${address.label}`}>

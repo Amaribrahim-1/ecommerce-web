@@ -24,11 +24,14 @@ export const router = createBrowserRouter([
             element: <RequireArea area="customer" />,
             children: [
               { path: 'cart', lazy: page(() => import('@/features/cart/cart-page')) },
+              { path: 'checkout', lazy: page(() => import('@/features/checkout/checkout-page')) },
               {
                 path: 'account',
                 lazy: page(() => import('@/features/account/account-layout')),
                 children: [
                   { index: true, lazy: page(() => import('@/features/account/profile-page')) },
+                  { path: 'orders', lazy: page(() => import('@/features/orders/orders-page')) },
+                  { path: 'orders/:id', lazy: page(() => import('@/features/orders/order-page')) },
                   {
                     path: 'addresses',
                     lazy: page(() => import('@/features/account/addresses-page')),

@@ -1,4 +1,11 @@
-import { ChevronDownIcon, KeyRoundIcon, LogOutIcon, MapPinIcon, UserIcon } from 'lucide-react';
+import {
+  ChevronDownIcon,
+  KeyRoundIcon,
+  LogOutIcon,
+  MapPinIcon,
+  PackageIcon,
+  UserIcon,
+} from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, Navigate, Outlet, useLocation, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -43,6 +50,11 @@ function AccountMenu({ user }) {
         <DropdownMenuItem asChild>
           <Link to="/account">
             <UserIcon /> Profile
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/account/orders">
+            <PackageIcon /> Orders
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

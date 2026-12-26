@@ -1,8 +1,9 @@
-import { KeyRoundIcon, MapPinIcon, UserIcon } from 'lucide-react';
+import { KeyRoundIcon, MapPinIcon, PackageIcon, UserIcon } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 
 const links = [
   { to: '/account', end: true, label: 'Profile', icon: UserIcon },
+  { to: '/account/orders', label: 'Orders', icon: PackageIcon },
   { to: '/account/addresses', label: 'Addresses', icon: MapPinIcon },
   { to: '/account/password', label: 'Password', icon: KeyRoundIcon },
 ];

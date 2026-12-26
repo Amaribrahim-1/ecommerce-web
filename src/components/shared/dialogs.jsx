@@ -107,11 +107,17 @@ export function FormDialog({ title, description, onClose, children }) {
 
 // The last row of a form in a FormDialog. It stays in view when the form is
 // taller than the screen.
-export function DialogActions({ pending, submitLabel, onCancel, ...submitProps }) {
+export function DialogActions({
+  pending,
+  submitLabel,
+  cancelLabel = 'Cancel',
+  onCancel,
+  ...submitProps
+}) {
   return (
     <div className="sticky -bottom-5 z-10 -mx-5 -mb-5 flex justify-end gap-2 border-t bg-popover px-5 py-4">
       <Button type="button" variant="outline" onClick={onCancel}>
-        Cancel
+        {cancelLabel}
       </Button>
       <SubmitButton pending={pending} {...submitProps}>
         {submitLabel}

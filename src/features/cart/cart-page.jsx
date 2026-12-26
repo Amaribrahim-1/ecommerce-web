@@ -115,10 +115,16 @@ function CartContent({ cart }) {
         <p className="mt-2 text-sm text-muted-foreground">
           Delivery depends on your governorate and is added at checkout.
         </p>
-        <p className="mt-4 rounded-lg bg-secondary p-3 text-sm text-secondary-foreground">
-          Checkout is not open yet. Your cart stays saved in your account.
-        </p>
-        <Button asChild variant="outline" className="mt-4 w-full">
+        {problems.length > 0 ? (
+          <p className="mt-4 rounded-lg bg-destructive/5 p-3 text-sm">
+            {`To check out, fix or remove ${problems.length === 1 ? 'the item that' : 'the items that'} cannot be ordered.`}
+          </p>
+        ) : (
+          <Button asChild size="lg" className="mt-4 w-full">
+            <Link to="/checkout">Check out</Link>
+          </Button>
+        )}
+        <Button asChild variant="outline" className="mt-3 w-full">
           <Link to={productsPath()}>Continue shopping</Link>
         </Button>
       </section>
