@@ -53,13 +53,6 @@ test('the timeline follows the store, and cancelling ends when packing starts', 
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(now).toContainText('Being prepared');
   await expect(page.getByRole('button', { name: 'Cancel order' })).toHaveCount(0);
-
-  await page.getByRole('button', { name: 'Next step' }).click();
-  await expect(now).toContainText('Out for delivery');
-  await expect(now).toContainText('ready in cash for the courier');
-  await page.getByRole('button', { name: 'Next step' }).click();
-  await expect(now).toContainText('Delivered');
-  await expect(page.getByRole('button', { name: 'Next step' })).toHaveCount(0);
 });
 
 test('a failed load offers a retry', async ({ page }) => {

@@ -3,13 +3,14 @@ import { changeDemoData, fillLogin, logIn, staffLogOut } from './helpers';
 
 const row = (page, text) => page.getByRole('main').getByRole('listitem').filter({ hasText: text });
 
-const CATALOG = ['categories', 'products', 'products/new'];
-const ADMIN_ONLY = ['shipping', 'staff', 'audit-log'];
+const CATALOG = ['categories', 'products', 'products/new', 'low-stock'];
+const ORDERS = ['orders', 'returns'];
+const ADMIN_ONLY = ['sales', 'coupons', 'shipping', 'staff', 'audit-log'];
 
 for (const [email, allowed, refused] of [
-  ['admin@demo.test', [...CATALOG, ...ADMIN_ONLY], []],
-  ['catalog@demo.test', CATALOG, ADMIN_ONLY],
-  ['orders@demo.test', [], [...CATALOG, ...ADMIN_ONLY]],
+  ['admin@demo.test', [...CATALOG, ...ORDERS, ...ADMIN_ONLY], []],
+  ['catalog@demo.test', CATALOG, [...ORDERS, ...ADMIN_ONLY]],
+  ['orders@demo.test', ORDERS, [...CATALOG, ...ADMIN_ONLY]],
 ]) {
   test(`${email} opens only its own sections, also by a typed address`, async ({
     page,
@@ -29,7 +30,9 @@ for (const [email, allowed, refused] of [
     if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
     const menu = page.getByRole('navigation', { name: 'Dashboard' });
     // Overview, profile and password are for everyone; "products/new" has no link.
-    await expect(menu.getByRole('link')).toHaveCount(3 + allowed.length - (allowed.length ? 1 : 0));
+    await expect(menu.getByRole('link')).toHaveCount(
+      3 + allowed.filter((path) => path !== 'products/new').length,
+    );
   });
 }
 
@@ -110,7 +113,7 @@ test('staff: add, change the role, deactivate', async ({ page, isMobile }) => {
   await add.click();
   await expect(row(page, 'hala@demo.test').getByText('Order operator')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Change the role of Hala Zaki' }).click();
+  await page.getByRole('button', { name: 'Change role of Hala Zaki' }).click();
   await expect(dialog.getByRole('button', { name: 'Change role' })).toBeDisabled();
   await dialog.getByRole('radio', { name: /Catalog manager/ }).check();
   await dialog.getByRole('button', { name: 'Change role' }).click();
@@ -138,7 +141,7 @@ test('a customer is found by email and becomes staff', async ({ page }) => {
   await page.getByLabel('Part of an email').fill('CUSTOMER@');
   await page.getByRole('button', { name: 'Search' }).click();
   await expect(page).toHaveURL(/staff\?role=customer&email=customer%40$/i);
-  await page.getByRole('button', { name: 'Change the role of Mona Adel' }).click();
+  await page.getByRole('button', { name: 'Change role of Mona Adel' }).click();
   await page.getByRole('radio', { name: /Order operator/ }).check();
   await page.getByRole('dialog').getByRole('button', { name: 'Change role' }).click();
   await expect(row(page, 'customer@demo.test')).toHaveCount(0);

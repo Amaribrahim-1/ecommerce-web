@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { describeEntry, actorOf } from '@/features/audit/describe';
-import { readFilters, toApiParams, withDay } from '@/features/audit/filters';
+import { readFilters, toApiParams } from '@/features/audit/filters';
 import { readCategoryFacts } from '@/features/manage-categories/api';
 import { priceRange, storeStatus } from '@/features/manage-products/product-facts';
 import {
@@ -16,6 +16,7 @@ import { stockChange } from '@/features/manage-products/stock-reasons';
 import { takenBy, takenGovernorate, uncovered } from '@/features/shipping/coverage';
 import { ApiError } from '@/lib/api-error';
 import { showApiError } from '@/lib/form-errors';
+import { withDay } from '@/lib/day-range';
 import { cairoDay, parsePounds, toPounds } from '@/lib/format';
 import { toQuery } from '@/lib/url-params';
 import { poundsText, unitsText } from '@/lib/validation';
@@ -234,7 +235,7 @@ describe('audit log', () => {
       new Map(),
     );
     expect(described.title).toBe('Order refunded');
-    expect(described.subject).toBe('Order …999999');
+    expect(described.subject).toBe('order …999999');
     expect(described.changes.map(({ to }) => to)).toEqual(['5', '{"a":1}']);
     expect(actorOf(entry, new Map()).name).toBe('Account …111111');
 
