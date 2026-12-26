@@ -26,11 +26,10 @@ The backend is the source of truth. This file holds what the frontend needs but 
 
 ## Guesses (the endpoint does not exist yet)
 
-Mocks follow these. Check each one against the real code when its task is done. `src/mocks/start.js` lists the routes of each part; a part goes to the real API by itself when all its routes exist.
+Mocks follow these. Check each one against the real code when its task is done. `src/mocks/start.js` lists the routes of each part; a part goes to the real API by itself when all its routes exist. Placing an order (P5-T01) already does; until P5-T04 the page after it shows a copy of the real order that this browser kept, so orders made elsewhere, such as in Postman, are not in the list.
 
 | Backend task | Endpoint | Guess |
 |---|---|---|
-| P5-T01 | `POST /orders` | Body `{ addressId, couponCode?, expectedTotal, paymentMethod: "cod" }`, answer `201 { order }`, fields as in the backend's `docs/design/data-model.md`. A different total is a `409`; the new total is not needed in it, because the page asks for a new quote after every refusal. The cart is emptied. **Seen on 2026-12-27, half written:** the order model matches; `placeOrderSchema` has no `expectedTotal` yet, so a changed total would be accepted without asking the customer. It is in the backend's own plan for this task. |
 | P5-T04, P5-T05 | `/users/me/orders` | `GET /` with `status`, `page`, `limit`, answers `{ orders }` with whole orders and `meta`. `GET /:id` and `POST /:id/cancel` (optional `reason`) answer `{ order }`. Cancelling too late is a `409`. An order item has no slug and no image, so it has no picture and no link to the product. |
 | P6-T01 | `/admin/orders` | `GET /` with `status` (one or more, with commas), `paymentStatus`, `orderNumber`, `email`, `from`, `to` (UTC moments), `sort` (`createdAt` or `-createdAt`), `page`, `limit`. Answers `{ orders }` and `meta`: whole orders, each with `customer { _id, name, email, phone }`. `GET /:id` answers `{ order }` with `allowedActions`: the next status, `paid`, `cancelled`. |
 | P6-T02 | `/admin/orders/:id/status` | `PATCH` with `{ status, carrier?, trackingNote? }`, answers `{ order }`. A move that is not allowed is a `409`. If the backend chooses one endpoint per action, only `sendAction` in `src/features/manage-orders/api.js` changes. |
