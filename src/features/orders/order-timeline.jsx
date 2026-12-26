@@ -10,8 +10,8 @@ const dots = {
   cancelled: 'border-destructive bg-destructive text-white',
 };
 
-export function OrderTimeline({ order }) {
-  const steps = timelineOf(order);
+export function OrderTimeline({ order, texts }) {
+  const steps = timelineOf(order, texts);
   return (
     <ol>
       {steps.map(({ status, state, label, at, texts }, index) => {

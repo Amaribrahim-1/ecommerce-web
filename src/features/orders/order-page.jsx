@@ -4,29 +4,18 @@ import { Link, useLocation, useParams } from 'react-router';
 import { PageHeader } from '@/components/shared/page';
 import { EmptyState, ErrorState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { AddressText } from '@/features/account/address-text';
+import { OrderReturns } from '@/features/returns/order-returns';
 import { formatDateTime, formatMoney } from '@/lib/format';
-import { DemoOrderSteps } from '@/mocks/demo-ui';
 import { useOrder } from './api';
 import { CancelOrderDialog } from './cancel-order-dialog';
-import { OrderLines, OrderTotals } from './order-lines';
+import { AddressCard, ItemsCard, OrderCard, OrderSkeleton } from './order-cards';
 import { OrderStatusBadge } from './order-status-badge';
 import { OrderTimeline } from './order-timeline';
-import { canCancel, paymentText } from './status';
-
-function Card({ title, children }) {
-  return (
-    <section className="rounded-xl border bg-card p-5">
-      <h2 className="mb-4 font-heading text-lg font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
+import { canCancel } from './status';
 
 function OrderDetails({ order, isNew }) {
   const [cancelling, setCancelling] = useState(false);
-  const { orderNumber, createdAt, status, items, shippingAddress, total } = order;
+  const { orderNumber, createdAt, status, total } = order;
 
   return (
     <>
@@ -54,29 +43,19 @@ function OrderDetails({ order, isNew }) {
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <div className="space-y-6">
-          <Card title="Progress">
+          <OrderCard title="Progress">
             <OrderTimeline order={order} />
             {canCancel(order) && (
               <Button variant="destructive" className="mt-6" onClick={() => setCancelling(true)}>
                 Cancel order
               </Button>
             )}
-          </Card>
-          {import.meta.env.DEV && <DemoOrderSteps order={order} />}
+          </OrderCard>
+          {status === 'delivered' && <OrderReturns order={order} />}
         </div>
         <div className="space-y-6">
-          <Card title="Items">
-            <div className="-mt-3 mb-3 border-b">
-              <OrderLines items={items} />
-            </div>
-            <OrderTotals {...order} />
-            <p className="mt-4 rounded-lg bg-muted p-3 text-sm">{paymentText(order)}</p>
-          </Card>
-          <Card title="Delivery address">
-            <address className="space-y-0.5 text-sm [overflow-wrap:anywhere] not-italic">
-              <AddressText address={shippingAddress} />
-            </address>
-          </Card>
+          <ItemsCard order={order} />
+          <AddressCard address={order.shippingAddress} />
         </div>
       </div>
 
@@ -99,15 +78,7 @@ export default function OrderPage() {
           <ArrowLeftIcon /> All orders
         </Link>
       </Button>
-      {!order && !error && (
-        <div role="status" aria-label="Loading order" className="space-y-6">
-          <Skeleton className="h-16 max-w-md rounded-xl" />
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Skeleton className="h-80 rounded-xl" />
-            <Skeleton className="h-80 rounded-xl" />
-          </div>
-        </div>
-      )}
+      {!order && !error && <OrderSkeleton />}
       {isMissing && (
         <>
           <title>Order not found | Dukkan</title>

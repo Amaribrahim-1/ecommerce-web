@@ -2,7 +2,7 @@ import { variantLabel } from '@/features/catalog/variants';
 import { formatMoney } from '@/lib/format';
 
 // The lines of a quote or of a placed order: the API gives both the same shape.
-export function OrderLines({ items }) {
+export function OrderLines({ items, showSku = false }) {
   return (
     <ul className="divide-y">
       {items.map((item) => {
@@ -12,6 +12,7 @@ export function OrderLines({ items }) {
             <div className="min-w-0">
               <p className="font-medium [overflow-wrap:anywhere]">{title ?? 'Removed product'}</p>
               <p className="text-muted-foreground">{variantLabel(item)}</p>
+              {showSku && <p className="text-muted-foreground">{item.sku}</p>}
               <p className="text-muted-foreground tabular-nums">
                 {`${quantity} × ${formatMoney(unitPrice)}`}
               </p>

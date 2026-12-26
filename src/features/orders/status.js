@@ -10,6 +10,12 @@ export const STATUS_LABELS = {
   cancelled: 'Cancelled',
 };
 
+export const PAYMENT_LABELS = {
+  pending: 'Payment due on delivery',
+  paid: 'Paid',
+  voided: 'Nothing to pay',
+};
+
 const JOURNEY = ['pending', 'accepted', 'packing', 'shipped', 'delivered'];
 
 export const statusLabel = (status) => STATUS_LABELS[status] ?? status;
@@ -19,12 +25,26 @@ export const canCancel = ({ status }) => status === 'pending' || status === 'acc
 
 const isDue = ({ paymentStatus }) => paymentStatus === 'pending';
 
-const NOW_TEXTS = {
-  pending: () => 'We are checking your order. You can still cancel it.',
-  accepted: () => 'We will start packing soon. You can still cancel it.',
-  packing: () => 'We are packing your items.',
-  shipped: (order) =>
-    isDue(order) ? `Have ${formatMoney(order.total)} ready in cash for the courier.` : null,
+// What the timeline says beside a step, to the customer and to the staff.
+const CUSTOMER_TEXTS = {
+  now: {
+    pending: () => 'We are checking your order. You can still cancel it.',
+    accepted: () => 'We will start packing soon. You can still cancel it.',
+    packing: () => 'We are packing your items.',
+    shipped: (order) =>
+      isDue(order) ? `Have ${formatMoney(order.total)} ready in cash for the courier.` : null,
+  },
+  cancelled: { customer: 'You cancelled it.', staff: 'We cancelled it.' },
+};
+export const STAFF_TEXTS = {
+  now: {
+    pending: () => 'The customer can still cancel it.',
+    accepted: () => 'The customer can still cancel it.',
+    packing: () => 'Only staff can cancel it now.',
+    shipped: () => 'It cannot be cancelled any more.',
+    delivered: (order) => (isDue(order) ? 'The cash is not confirmed yet.' : null),
+  },
+  cancelled: { customer: 'The customer cancelled it.', staff: 'Staff cancelled it.' },
 };
 
 function shippedText({ shipment }) {
@@ -33,28 +53,27 @@ function shippedText({ shipment }) {
     .join(' ');
 }
 
-function cancelledText({ cancellation }) {
-  const who =
-    cancellation?.cancelledByRole === 'customer' ? 'You cancelled it.' : 'We cancelled it.';
+function cancelledText({ cancellation }, { customer, staff }) {
+  const who = cancellation?.cancelledByRole === 'customer' ? customer : staff;
   return [who, cancellation?.reason && `Reason: ${cancellation.reason}`].filter(Boolean).join(' ');
 }
 
 // The steps to draw: what happened, where the order is now, and what is left. A
 // cancelled order stops where it was cancelled.
-export function timelineOf(order) {
+export function timelineOf(order, texts = CUSTOMER_TEXTS) {
   const timeOf = (status) => order.statusHistory?.find((entry) => entry.status === status)?.at;
-  const step = (status, state, texts = []) => ({
+  const step = (status, state, lines = []) => ({
     status,
     state,
     label: statusLabel(status),
     at: state === 'next' ? null : (timeOf(status) ?? null),
-    texts: texts.filter(Boolean),
+    texts: lines.filter(Boolean),
   });
 
   if (order.status === 'cancelled') {
     return [
       ...JOURNEY.filter(timeOf).map((status) => step(status, 'done')),
-      step('cancelled', 'cancelled', [cancelledText(order)]),
+      step('cancelled', 'cancelled', [cancelledText(order, texts.cancelled)]),
     ];
   }
   const now = JOURNEY.indexOf(order.status);
@@ -62,16 +81,19 @@ export function timelineOf(order) {
     if (index > now) return step(status, 'next');
     return step(status, index < now ? 'done' : 'now', [
       status === 'shipped' && shippedText(order),
-      index === now && NOW_TEXTS[status]?.(order),
+      index === now && texts.now[status]?.(order),
     ]);
   });
 }
 
-export function paymentText({ paymentStatus, paidAt, total }) {
+export function paymentText({ status, paymentStatus, paidAt, total }) {
   if (paymentStatus === 'paid') {
     return paidAt ? `Paid in cash on ${formatDateTime(paidAt)}.` : 'Paid in cash.';
   }
   if (paymentStatus === 'voided') return 'Nothing to pay. The order was cancelled.';
+  if (status === 'delivered') {
+    return `Cash on delivery. The store has not confirmed the ${formatMoney(total)} yet.`;
+  }
   return `Cash on delivery. ${formatMoney(total)} to pay the courier.`;
 }
 
