@@ -213,7 +213,10 @@ export default function CategoriesPage() {
         </EmptyState>
       )}
       {categories?.length > 0 && (
-        <section aria-label="In the store">
+        <section aria-labelledby="shown-title">
+          <h2 id="shown-title" className="sr-only">
+            In the store
+          </h2>
           <Rows>
             {categories.map((category) => (
               <CategoryRow key={category._id} category={category} count={countOf(category)}>

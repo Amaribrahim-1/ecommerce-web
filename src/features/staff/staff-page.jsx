@@ -61,7 +61,7 @@ function UserRow({ user, isSelf, onAction }) {
               variant="ghost"
               size="sm"
               onClick={() => onAction('role', user)}
-              aria-label={`Change the role of ${name}`}
+              aria-label={`Change role of ${name}`}
             >
               <UserCogIcon /> Change role
             </Button>

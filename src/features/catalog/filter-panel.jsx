@@ -8,7 +8,7 @@ import { productsPath } from './filters';
 function Group({ title, children }) {
   return (
     <section className="border-t py-5 first:border-t-0 first:pt-0">
-      <h3 className="mb-2 font-heading font-semibold">{title}</h3>
+      <h2 className="mb-2 font-heading font-semibold">{title}</h2>
       {children}
     </section>
   );
