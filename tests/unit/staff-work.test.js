@@ -8,7 +8,7 @@ import {
   toFormValues,
 } from '@/features/coupons/coupon';
 import { stepsOf } from '@/features/manage-orders/actions';
-import { readFilters, toApiParams } from '@/features/manage-orders/filters';
+import { readFilters, searchProblem, toApiParams } from '@/features/manage-orders/filters';
 import { presets, readSalesRange } from '@/features/reports/ranges';
 import { chosenItems, returnRefusal, returnSchema } from '@/features/returns/return-form';
 import { ApiError } from '@/lib/api-error';
@@ -115,9 +115,18 @@ describe('the order queue', () => {
   });
 
   test('one box searches both numbers and emails', () => {
-    expect(params('search=dina@').email).toBe('dina@');
+    expect(params('search=dina@demo.test').email).toBe('dina@demo.test');
     expect(params('search=ORD-1')).toMatchObject({ orderNumber: 'ORD-1' });
     expect(params('search=ORD-1')).not.toHaveProperty('email');
+  });
+
+  test('what the API would refuse is explained in the box and dropped from a link', () => {
+    for (const search of ['dina@', '@demo.test', 'ORD-20260701-9F3A61C2X']) {
+      expect(searchProblem(search), search).toBeTruthy();
+      expect(params(`search=${search}`)).toEqual(params(''));
+    }
+    expect(searchProblem('dina@demo.test')).toBeNull();
+    expect(searchProblem('ORD-20260701-9F3A61C2')).toBeNull();
   });
 
   test('buttons are only what the API allows', () => {

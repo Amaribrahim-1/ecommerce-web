@@ -11,31 +11,32 @@ const accounts = [
   ['Order operator', 'orders@demo.test'],
 ];
 
-// With the real API, only these pages show anything made up.
-const PAGES = {
-  placeOrder: /^\/checkout/,
-  orders: /^\/account\/orders(\/|$)/,
-  manageOrders: /^\/dashboard\/orders(\/|$)/,
-  returns: /^\/(account\/orders\/|dashboard\/returns)/,
-  sales: /^\/dashboard\/sales/,
-  lowStock: /^\/dashboard\/low-stock/,
-};
-
-const PART_TEXT = 'Demo page: the API does not have this part yet.';
+// With the real API, only these pages show anything made up. The first part that
+// fits gives the text.
+const LOCAL_ORDERS =
+  'Demo page: it shows copies of the orders placed in this browser, and what you do with them stays here.';
+const LOCAL_RETURNS =
+  'The API does not have returns yet, so a return that you ask for or answer stays in this browser.';
+const PAGES = [
+  ['placeOrder', /^\/checkout/, 'Demo page: the order is saved in this browser only.'],
+  ['orders', /^\/account\/orders(\/|$)/, LOCAL_ORDERS],
+  ['manageOrders', /^\/dashboard\/orders(\/|$)/, LOCAL_ORDERS],
+  ['returns', /^\/(account\/orders\/|dashboard\/returns)/, LOCAL_RETURNS],
+  ['sales', /^\/dashboard\/sales/, 'Demo page: the API does not have this report yet.'],
+  ['lowStock', /^\/dashboard\/low-stock/, 'Demo page: the API does not have this report yet.'],
+];
 
 export function DemoBanner() {
   const { pathname } = useLocation();
-  const isPartDemo = Object.keys(PAGES).some((part) => hasDemo(part) && PAGES[part].test(pathname));
-  if (!isDemo() && !isPartDemo) return null;
+  const [, , partText] = PAGES.find(([part, path]) => hasDemo(part) && path.test(pathname)) ?? [];
+  if (!isDemo() && !partText) return null;
   return (
     <aside
       aria-label="Demo"
       className="flex items-center justify-center gap-2 bg-saffron px-4 py-1.5 text-center text-sm font-medium text-foreground"
     >
       <FlaskConicalIcon className="size-4 shrink-0" aria-hidden="true" />
-      {isDemo()
-        ? 'Demo data: the API is not running. Start it, then reload.'
-        : `${PART_TEXT} ${hasDemo('placeOrder') ? 'Orders and returns are saved in this browser only.' : 'New orders are saved in the API, but what happens to them next stays in this browser.'}`}
+      {isDemo() ? 'Demo data: the API is not running. Start it, then reload.' : partText}
     </aside>
   );
 }

@@ -113,7 +113,7 @@ describe('an order', () => {
     expect(cancellable).toEqual(['pending', 'accepted']);
     expect(paymentText({ paymentStatus: 'pending', total: 5050 })).toMatch(/EGP 50\.50 to pay/);
     expect(paymentText({ paymentStatus: 'voided' })).toMatch(/Nothing to pay/);
-    expect(itemsSummary([{ title: 'Shirt' }])).toBe('Shirt');
-    expect(itemsSummary([{ title: 'Shirt' }, {}, {}])).toBe('Shirt and 2 more');
+    expect(itemsSummary({ firstItemTitle: 'Shirt', itemCount: 1 })).toBe('Shirt');
+    expect(itemsSummary({ firstItemTitle: 'Shirt', itemCount: 3 })).toBe('Shirt and 2 more');
   });
 });

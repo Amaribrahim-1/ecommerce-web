@@ -20,13 +20,13 @@ const readFilters = (params) => ({
 });
 
 function OrderRow({ order }) {
-  const { _id, orderNumber, createdAt, status, total, items } = order;
+  const { _id, orderNumber, createdAt, status, total } = order;
   return (
     <li className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 first:rounded-t-xl last:rounded-b-xl hover:bg-muted has-[a:focus-visible]:bg-muted">
       <div className="min-w-0 [overflow-wrap:anywhere]">
         <h2 className="font-medium">
           <Link to={`/account/orders/${_id}`} className="outline-none after:absolute after:inset-0">
-            {itemsSummary(items)}
+            {itemsSummary(order)}
           </Link>
         </h2>
         <p className="text-sm text-muted-foreground">

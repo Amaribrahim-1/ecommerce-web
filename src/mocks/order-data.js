@@ -1,4 +1,6 @@
+import { STATUS_LABELS } from '@/features/orders/status';
 import { cairoDay, cairoDayOf } from '@/lib/format';
+import { omit } from './core';
 import { newId } from './ids';
 
 // An order as the backend's docs/design/data-model.md describes it.
@@ -54,6 +56,54 @@ export function makeOrder({ user, address, quote, createdAt = new Date().toISOSt
     statusHistory: [{ status: 'pending', at: createdAt, by: user._id, byRole: 'customer' }],
     createdAt,
     updatedAt: createdAt,
+  };
+}
+
+const PAYMENT_LABELS = {
+  pending: 'Payment due on delivery',
+  paid: 'Paid',
+  voided: 'Not charged (order cancelled)',
+};
+
+// The three shapes of an order that the API gives: a row of a list, the whole
+// order for its customer, and the whole order for the staff.
+export const toOrderSummary = (order) => ({
+  _id: order._id,
+  orderNumber: order.orderNumber,
+  createdAt: order.createdAt,
+  status: order.status,
+  statusLabel: STATUS_LABELS[order.status],
+  firstItemTitle: order.items[0].title,
+  itemCount: order.items.length,
+  total: order.total,
+});
+
+export const toStaffOrderSummary = (order, { _id, name }) => ({
+  ...toOrderSummary(order),
+  paymentStatus: order.paymentStatus,
+  paymentStatusLabel: PAYMENT_LABELS[order.paymentStatus],
+  customer: { _id, name },
+  governorate: order.shippingAddress.governorate,
+});
+
+export const toStaffOrder = (order, customer) => ({
+  ...omit(order, 'userId', 'updatedAt'),
+  statusLabel: STATUS_LABELS[order.status],
+  paymentStatusLabel: PAYMENT_LABELS[order.paymentStatus],
+  statusHistory: order.statusHistory.map((entry) => ({
+    ...entry,
+    statusLabel: STATUS_LABELS[entry.status],
+  })),
+  customer,
+});
+
+// Without the ids of the staff.
+export function toCustomerOrder(order) {
+  const { statusHistory, cancellation, ...rest } = toStaffOrder(order);
+  return {
+    ...omit(rest, 'customer', 'paymentConfirmedBy'),
+    statusHistory: statusHistory.map((entry) => omit(entry, 'by')),
+    ...(cancellation && { cancellation: omit(cancellation, 'cancelledBy') }),
   };
 }
 

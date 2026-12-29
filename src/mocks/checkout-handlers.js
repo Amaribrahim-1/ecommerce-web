@@ -2,7 +2,7 @@ import { findVariant, readCart } from './cart-handlers';
 import { authenticate, Failure, handle, ok, readBody } from './core';
 import { recordAudit } from './db';
 import { manageOrderHandlers } from './manage-order-handlers';
-import { orderHandlers, quoteSchema } from './order-handlers';
+import { orderHandlers, placeOrderHandlers, quoteSchema } from './order-handlers';
 import { lowStockHandlers, salesHandlers } from './report-handlers';
 import { returnHandlers } from './return-handlers';
 
@@ -69,7 +69,12 @@ function priceCart(db, user, { addressId, couponCode }) {
   const quote = {
     items,
     subtotal,
-    coupon: coupon && { code: coupon.code, type: coupon.type, value: coupon.value },
+    coupon: coupon && {
+      couponId: coupon._id,
+      code: coupon.code,
+      type: coupon.type,
+      value: coupon.value,
+    },
     discount,
     shippingFee: zone.fee,
     total: subtotal - discount + zone.fee,
@@ -131,7 +136,12 @@ export const checkoutHandlers = [
     return ok({ quote: priceCart(info.db, user, body).quote });
   }),
 
-  ...[orderHandlers, manageOrderHandlers, returnHandlers, salesHandlers, lowStockHandlers].flatMap(
-    (handlersOf) => handlersOf(handle, demoStore),
-  ),
+  ...[
+    placeOrderHandlers,
+    orderHandlers,
+    manageOrderHandlers,
+    returnHandlers,
+    salesHandlers,
+    lowStockHandlers,
+  ].flatMap((handlersOf) => handlersOf(handle, demoStore)),
 ];

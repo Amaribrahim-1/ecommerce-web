@@ -22,15 +22,19 @@ export const useStaffOrder = (id) =>
       (await api.get(`/admin/orders/${encodeURIComponent(id)}`, { signal })).order,
   );
 
-// Every change of an order goes through here, because the shape of these
-// endpoints is a guess (see docs/api-gaps.md). `action` is one of
-// `allowedActions`: the next status, "paid" or "cancelled".
-function sendAction(id, action, values) {
-  const path = `/admin/orders/${id}`;
-  if (action === 'paid') return api.post(`${path}/mark-paid`);
-  if (action === 'cancelled') return api.post(`${path}/cancel`, values);
-  return api.patch(`${path}/status`, { status: action, ...values });
-}
+// Every change of an order goes through here. `allowedActions` names the state
+// that the order would move to, and the API has one endpoint for each step. The
+// last two are still a guess (see docs/api-gaps.md).
+const ENDPOINTS = {
+  accepted: 'accept',
+  packing: 'pack',
+  shipped: 'ship',
+  delivered: 'deliver',
+  paid: 'mark-paid',
+  cancelled: 'cancel',
+};
+const sendAction = (id, action, values) =>
+  api.post(`/admin/orders/${id}/${ENDPOINTS[action]}`, values);
 
 export const useOrderAction = (id) =>
   useAdminMutation(({ action, values }) => sendAction(id, action, values));

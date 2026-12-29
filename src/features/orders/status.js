@@ -97,8 +97,7 @@ export function paymentText({ status, paymentStatus, paidAt, total }) {
   return `Cash on delivery. ${formatMoney(total)} to pay the courier.`;
 }
 
-export function itemsSummary(items) {
-  const [first, ...others] = items;
-  const name = first?.title ?? 'Removed product';
-  return others.length > 0 ? `${name} and ${others.length} more` : name;
-}
+// A row of an order list has no items, only the first title and how many
+// different products there are.
+export const itemsSummary = ({ firstItemTitle, itemCount }) =>
+  itemCount > 1 ? `${firstItemTitle} and ${itemCount - 1} more` : firstItemTitle;

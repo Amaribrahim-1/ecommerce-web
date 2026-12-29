@@ -1,23 +1,33 @@
 import { z } from 'zod';
+import { emailSchema } from '@/lib/validation';
 import {
   Failure,
   moment,
   newestFirst,
+  objectId,
   ok,
-  omit,
   pageOf,
   pagination,
   readBody,
   readParams,
   readQuery,
 } from './core';
-import { cancel, markPaid, moveOn, nextStatus } from './order-data';
-import { reasonText, STATUSES } from './order-handlers';
+import {
+  cancel,
+  markPaid,
+  moveOn,
+  nextStatus,
+  toStaffOrder,
+  toStaffOrderSummary,
+} from './order-data';
+import { reasonText, refusedStep, STATUSES } from './order-handlers';
 
-// The staff's order endpoints (P6-T01 to P6-T04), a guess: see docs/api-gaps.md.
+// The staff's order endpoints: the queue, one order and its steps as the backend
+// has them (P6-T01 and P6-T02). mark-paid and cancel (P6-T03 and P6-T04) are a
+// guess: see docs/api-gaps.md.
 const statusList = z
   .string()
-  .transform((text) => text.split(','))
+  .transform((text) => text.split(',').map((status) => status.trim()))
   .pipe(z.array(z.enum(STATUSES, { error: 'Invalid status' })))
   .optional();
 const listSchema = z
@@ -25,8 +35,9 @@ const listSchema = z
     ...pagination,
     status: statusList,
     paymentStatus: z.enum(['pending', 'paid', 'voided']).optional(),
-    orderNumber: z.string().trim().max(40).optional(),
-    email: z.string().trim().toLowerCase().max(254).optional(),
+    orderNumber: z.string().trim().toUpperCase().min(1).max(21).optional(),
+    email: emailSchema.optional(),
+    customerId: objectId.optional(),
     from: moment('from'),
     to: moment('to'),
     sort: z.enum(['createdAt', '-createdAt']).default('createdAt'),
@@ -34,6 +45,10 @@ const listSchema = z
   .refine(({ from, to }) => !from || !to || Date.parse(from) <= Date.parse(to), {
     error: 'from must not be after to',
     path: ['from'],
+  })
+  .refine(({ email, customerId }) => !email || !customerId, {
+    error: 'Send email or customerId, not both',
+    path: ['customerId'],
   });
 const shortText = (label, max) =>
   z
@@ -42,14 +57,15 @@ const shortText = (label, max) =>
     .max(max, { error: `${label} must be at most ${max} characters long` })
     .optional()
     .transform((text) => text || undefined);
-const statusSchema = z.object({
-  status: z.enum(STATUSES, { error: 'Invalid status' }),
+const shipSchema = z.object({
   carrier: shortText('Carrier', 100),
   trackingNote: shortText('Tracking note', 500),
 });
 const cancelSchema = z.object({ reason: reasonText.min(1, { error: 'Reason is required' }) });
 
-const CANCELLABLE = ['pending', 'accepted', 'packing'];
+// Each step has its own endpoint and starts from one status only.
+const STEPS = { accept: 'pending', pack: 'accepted', ship: 'packing', deliver: 'shipped' };
+export const CANCELLABLE = ['pending', 'accepted', 'packing'];
 
 const isUnpaid = ({ status, paymentStatus }) =>
   status === 'delivered' && paymentStatus === 'pending';
@@ -77,16 +93,17 @@ export function manageOrderHandlers(handle, store) {
   const handleStaff = (method, path, resolve) =>
     handle(method, `/admin/orders${path}`, async (info) => {
       const actor = await store.identify(info, ['admin', 'order_operator']);
-      const forStaff = (order) => ({
-        ...omit(order, 'userId'),
-        customer: customerOf(info.db, order),
-      });
-      if (!info.params.id) return resolve({ ...info, actor, forStaff });
+      if (!info.params.id) return resolve({ ...info, actor });
       const { id } = readParams(info.params, 'id');
       const order = info.db.orders.find((item) => item._id === id);
       if (!order) throw new Failure(404, 'Order not found');
       const answer = () =>
-        ok({ order: { ...forStaff(order), allowedActions: allowedActions(order) } });
+        ok({
+          order: {
+            ...toStaffOrder(order, customerOf(info.db, order)),
+            allowedActions: allowedActions(order),
+          },
+        });
       return resolve({ ...info, actor, order, answer });
     });
 
@@ -101,41 +118,38 @@ export function manageOrderHandlers(handle, store) {
     });
 
   return [
-    handleStaff('get', '', ({ request, db, forStaff }) => {
-      const { status, paymentStatus, orderNumber, email, from, to, sort, ...query } = readQuery(
-        request,
-        listSchema,
-      );
+    handleStaff('get', '', ({ request, db }) => {
+      const { status, paymentStatus, orderNumber, email, customerId, from, to, sort, ...query } =
+        readQuery(request, listSchema);
       const found = newestFirst(db.orders).filter(
         (order) =>
           (!status || status.includes(order.status)) &&
           (!paymentStatus || order.paymentStatus === paymentStatus) &&
-          (!orderNumber || order.orderNumber.includes(orderNumber.toUpperCase())) &&
-          (!email || customerOf(db, order).email?.includes(email)) &&
+          (!orderNumber || order.orderNumber.includes(orderNumber)) &&
+          (!email || customerOf(db, order).email === email) &&
+          (!customerId || order.userId === customerId) &&
           (!from || Date.parse(order.createdAt) >= Date.parse(from)) &&
           (!to || Date.parse(order.createdAt) <= Date.parse(to)),
       );
       const { items, meta } = pageOf(sort === 'createdAt' ? found.toReversed() : found, query);
-      return ok({ orders: items.map(forStaff) }, { meta });
+      return ok(
+        { orders: items.map((order) => toStaffOrderSummary(order, customerOf(db, order))) },
+        { meta },
+      );
     }),
 
     handleStaff('get', '/:id', ({ answer }) => answer()),
 
-    handleStaff('patch', '/:id/status', async (info) => {
-      const { order, actor, request, answer } = info;
-      const { status, ...shipment } = await readBody(request, statusSchema);
-      if (nextStatus(order) !== status) {
-        throw new Failure(409, `This order cannot move to ${status}; it is ${order.status}`);
-      }
-      const before = order.status;
-      moveOn(order, {
-        by: actor._id,
-        byRole: actor.role,
-        ...(status === 'shipped' && shipment),
-      });
-      recordChange(info, 'status', before);
-      return answer();
-    }),
+    ...Object.entries(STEPS).map(([step, from]) =>
+      handleStaff('post', `/:id/${step}`, async (info) => {
+        const { order, actor, request, answer } = info;
+        const shipment = step === 'ship' ? await readBody(request, shipSchema) : {};
+        if (order.status !== from) throw refusedStep(order);
+        moveOn(order, { by: actor._id, byRole: actor.role, ...shipment });
+        recordChange(info, 'status', from);
+        return answer();
+      }),
+    ),
 
     handleStaff('post', '/:id/mark-paid', (info) => {
       const { order, actor, answer } = info;
@@ -151,9 +165,7 @@ export function manageOrderHandlers(handle, store) {
     handleStaff('post', '/:id/cancel', async (info) => {
       const { order, actor, request, answer } = info;
       const { reason } = await readBody(request, cancelSchema);
-      if (!CANCELLABLE.includes(order.status)) {
-        throw new Failure(409, `This order cannot be cancelled; it is ${order.status}`);
-      }
+      if (!CANCELLABLE.includes(order.status)) throw refusedStep(order);
       const before = order.status;
       cancel(order, { by: actor._id, byRole: actor.role, reason });
       await store.cancelled(info, actor, order);

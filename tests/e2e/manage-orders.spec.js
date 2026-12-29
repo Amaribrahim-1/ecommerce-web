@@ -68,7 +68,13 @@ test('the queue: views, days and an email, all in the link', async ({ page }) =>
   await page.getByLabel('Show').selectOption('Cash to confirm');
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page)).toContainText('Cash not confirmed');
-  await page.getByLabel('Order number or customer email').fill('dina@');
+  const search = page.getByLabel('Order number or customer email');
+  await search.fill('dina@');
+  await page.keyboard.press('Enter');
+  await expect(search).toHaveAccessibleDescription(/Write the whole email/);
+  await expect(rows(page)).toHaveCount(1);
+  await search.fill('dina@demo.test');
+  await expect(page.getByText('Write the whole email')).toBeHidden();
   await page.keyboard.press('Enter');
   await expect(rows(page)).toHaveCount(4);
   await page.reload();
@@ -96,7 +102,11 @@ test('staff cancel with a reason, and the stock comes back', async ({ page }) =>
   await expect(page.getByText('Nothing to pay')).toBeVisible();
   await page.goto('/dashboard/audit-log');
   await expect(page.getByText('The order was cancelled')).toBeVisible();
-  await expect(page.getByText('Order moved on')).toBeVisible();
+  await page.getByLabel('What happened').selectOption('Order moved on');
+  await expect(page.getByText('1 entry')).toBeVisible();
+  await page.getByLabel('What happened').selectOption('Payment changed');
+  await expect(page.getByText('1 entry')).toBeVisible();
+  await expect(page.getByText('Nothing to pay')).toBeVisible();
 });
 
 test('two people on one order: the late one is told, and sees where it is', async ({ page }) => {

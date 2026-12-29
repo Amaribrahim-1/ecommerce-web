@@ -1,4 +1,5 @@
 import { PackageIcon, SearchIcon } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { DayRangeInputs } from '@/components/shared/day-input';
 import { PageHeader } from '@/components/shared/page';
@@ -6,6 +7,7 @@ import { PagedList } from '@/components/shared/paged-list';
 import { EmptyState } from '@/components/shared/states';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
@@ -15,23 +17,23 @@ import { formatDateTime, formatMoney } from '@/lib/format';
 import { GOVERNORATES } from '@/lib/governorates';
 import { useUrlFilters } from '@/lib/use-url-filters';
 import { useStaffOrders } from './api';
-import { readFilters, viewOf, VIEWS } from './filters';
+import { readFilters, searchProblem, viewOf, VIEWS } from './filters';
 
 const PATH = '/dashboard/orders';
 
 function OrderRow({ order }) {
-  const { _id, orderNumber, createdAt, status, paymentStatus, total, items } = order;
-  const { customer, shippingAddress } = order;
-  const place = GOVERNORATES[shippingAddress.governorate] ?? shippingAddress.governorate;
+  const { _id, orderNumber, createdAt, status, paymentStatus, total } = order;
+  const { customer, governorate } = order;
+  const place = GOVERNORATES[governorate] ?? governorate;
   return (
     <li className="relative grid gap-x-6 gap-y-2 px-5 py-4 first:rounded-t-xl last:rounded-b-xl hover:bg-muted has-[a:focus-visible]:bg-muted md:grid-cols-[minmax(0,1fr)_auto_7rem] md:items-center">
       <div className="min-w-0 [overflow-wrap:anywhere]">
         <h2 className="font-medium">
           <Link to={`${PATH}/${_id}`} className="outline-none after:absolute after:inset-0">
-            {`${customer?.name ?? shippingAddress.recipientName}, ${place}`}
+            {`${customer?.name ?? 'Deleted account'}, ${place}`}
           </Link>
         </h2>
-        <p className="text-sm">{itemsSummary(items)}</p>
+        <p className="text-sm">{itemsSummary(order)}</p>
         <p className="text-sm text-muted-foreground tabular-nums">
           {`${orderNumber}, ${formatDateTime(createdAt)}`}
         </p>
@@ -52,14 +54,18 @@ function OrderRow({ order }) {
 }
 
 function Filters({ filters, onChange }) {
+  const [problem, setProblem] = useState(null);
   const onSearch = (event) => {
     event.preventDefault();
     const search = new FormData(event.currentTarget).get('search').trim();
+    const found = searchProblem(search);
+    setProblem(found);
+    if (found) return;
     // The order that someone looks for can be in any state.
     onChange(search ? { search, view: 'all' } : { search });
   };
   return (
-    <div className="mb-4 grid grid-cols-2 items-end gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_10rem_10rem]">
+    <div className="mb-4 grid grid-cols-2 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_10rem_10rem]">
       <div className="col-span-2 sm:col-span-1">
         <Label htmlFor="orders-view" className="mb-1.5 text-muted-foreground">
           Show
@@ -94,6 +100,9 @@ function Filters({ filters, onChange }) {
             autoComplete="off"
             maxLength={254}
             defaultValue={filters.search}
+            aria-invalid={Boolean(problem)}
+            aria-describedby={problem ? 'orders-search-error' : undefined}
+            onChange={() => setProblem(null)}
           />
           <Button
             type="submit"
@@ -105,6 +114,9 @@ function Filters({ filters, onChange }) {
             <SearchIcon />
           </Button>
         </div>
+        <FieldError id="orders-search-error" className="mt-1.5">
+          {problem}
+        </FieldError>
       </form>
       <DayRangeInputs id="orders" filters={filters} onChange={onChange} />
     </div>
@@ -150,7 +162,7 @@ export default function OrdersPage() {
                 </Button>
               }
             >
-              Check the number or the email, or choose other days.
+              Check the number or the customer's whole email, or choose other days.
             </EmptyState>
           ) : (
             <EmptyState
