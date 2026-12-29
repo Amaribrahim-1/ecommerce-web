@@ -219,7 +219,24 @@ test('a product with stock is not deleted: the page says what to do', async ({ p
   await page.getByRole('button', { name: /^Change stock of/ }).click();
   await setStock(page, { reason: 'lost', units: '2' });
   await expect(row(page, 'DKN-HLF-BLACK').getByText('0 units')).toBeVisible();
+
+  // The last one is in an order that can still be cancelled.
+  const moveOrder = (status) =>
+    changeDemoData(
+      page,
+      (db, value) => {
+        const product = db.products.find(({ title }) => title === 'Half-frame sunglasses');
+        const order = db.orders.find(({ items }) => items.length === 3);
+        order.items[0].productId = product._id;
+        order.status = value;
+      },
+      status,
+    );
+  await moveOrder('packing');
   await remove.click();
+  await dialog.getByRole('button', { name: 'Delete product' }).click();
+  await expect(dialog.getByText('It is in an order that can still be cancelled')).toBeVisible();
+  await moveOrder('shipped');
   await dialog.getByRole('button', { name: 'Delete product' }).click();
   await expect(page).toHaveURL('/dashboard/products');
   await expect(page.getByText('31 products')).toBeVisible();

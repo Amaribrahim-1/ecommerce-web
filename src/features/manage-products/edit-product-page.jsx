@@ -79,6 +79,15 @@ function DetailsForm({ product }) {
 const STOCK_IS_LEFT =
   'Units must not disappear without a record. Bring its stock to 0 first: open "Change stock" on each variant and say what happened to the units.';
 
+const IN_AN_ORDER =
+  'It is in an order that can still be cancelled, and then its units come back. Hide it for now, and delete it after that order is shipped.';
+
+// The API gives no code for the reason, only a sentence.
+function deleteProblem(error) {
+  if (error.status !== 409) return errorMessage(error);
+  return /order/i.test(error.message) ? IN_AN_ORDER : `It has stock now. ${STOCK_IS_LEFT}`;
+}
+
 function DeleteDialog({ product, onHide, onDeleted, onClose }) {
   const deleteProduct = useDeleteProduct(product._id);
   const units = totalStock(product);
@@ -117,9 +126,7 @@ function DeleteDialog({ product, onHide, onDeleted, onClose }) {
         onDeleted();
       }}
       onClose={onClose}
-      describeError={(error) =>
-        error.status === 409 ? `It has stock now. ${STOCK_IS_LEFT}` : errorMessage(error)
-      }
+      describeError={deleteProblem}
     >
       <p>
         The product and its variants are deleted for good. Carts that have it will show it as no

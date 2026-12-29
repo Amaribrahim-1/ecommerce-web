@@ -17,6 +17,7 @@ import {
 } from './core';
 import { recordAudit, slugOf } from './db';
 import { newId } from './ids';
+import { CANCELLABLE } from './manage-order-handlers';
 
 // Follows the staff side of the backend's catalog module.
 const text = (label, max) =>
@@ -304,6 +305,16 @@ export const catalogAdminHandlers = [
       throw new Failure(
         409,
         'Product still has stock; bring it to 0 with an inventory adjustment, or hide the product (isActive: false)',
+      );
+    }
+    const isOrdered = db.orders.some(
+      ({ status, items }) =>
+        CANCELLABLE.includes(status) && items.some(({ productId }) => productId === product._id),
+    );
+    if (isOrdered) {
+      throw new Failure(
+        409,
+        'Product is in an order that can still be cancelled; hide it instead (isActive: false)',
       );
     }
     db.products = db.products.filter((item) => item !== product);
