@@ -63,7 +63,7 @@ Every `VITE_` variable is public in the browser, so never put a secret in one. A
 
 ## State
 
-Accounts, catalog, cart, prices, coupons, administration and placing an order use the real API. The rest of the orders, returns and the two reports are not finished in the backend, so in development the demo API answers for them. Each part goes to the real API when all its endpoints exist. Their shape until then is a guess, listed in [docs/api-gaps.md](docs/api-gaps.md).
+Accounts, catalog, cart, prices, coupons, administration and the customer's orders use the real API. The staff's order pages, returns and the two reports are not finished in the backend, so in development the demo API answers for them. Their shape until then is a guess, listed in [docs/api-gaps.md](docs/api-gaps.md).
 
 ## Checks
 

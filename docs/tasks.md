@@ -9,8 +9,8 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 | [ ] | F1 Foundation and accounts | Phase 2 | ready |
 | [ ] | F2 Store and cart | Phase 3, P4-T02, P4-T03 | ready |
 | [ ] | F3 Dashboard: catalog and administration | P2-T05, P2-T10, Phase 3, P4-T01 | ready |
-| [ ] | F4 Checkout and customer orders | P4-T05, P4-T06, Phase 5 | quote and `POST /orders` ready, rest not built |
-| [ ] | F5 Dashboard: coupons, orders, reports | P4-T04, Phase 6, P7-T02 to P7-T04 | coupons ready, rest not built |
+| [ ] | F4 Checkout and customer orders | P4-T05, P4-T06, Phase 5 | ready |
+| [ ] | F5 Dashboard: coupons, orders, reports | P4-T04, Phase 6, P7-T02 to P7-T04 | coupons, order queue and steps ready; mark-paid, staff cancel, reports and returns not built |
 
 ---
 
@@ -67,7 +67,7 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 - If the total changes before the order is placed, the customer sees the new total and confirms again.
 - Coupon errors, "we do not deliver there" and short stock each have their own message.
 
-**State (2026-12-26):** built. The whole list passes on the demo API, at phone and desktop width. On the real API, the quote, the delivery fee, a governorate without delivery and an unknown coupon code were checked in Chrome. Placing an order there works too since 2026-12-27 (P5-T01), checked through the UI without a coupon. The list, the order page and cancelling are still mocked (see "Missing parts beside the real API" in `CLAUDE.md`). Left: when P5-T04 and P5-T05 are done, compare the guesses in `api-gaps.md` with their code, then open and cancel an order on the real API, and place one with a coupon that works. Tick F4 after that.
+**State (2026-12-29):** built. The whole list passes on the demo API, at phone and desktop width. Checked in Chrome on the real API: the quote, the delivery fee, a governorate without delivery, an unknown coupon code, placing an order, the list and its filter, the order page, cancelling with and without a reason, cancelling too late (`409`), and an order that does not exist. Returns on the order page are still mocked (P7-T04). Left: place an order with a coupon that works and cancel it (an admin has to add the coupon first). Tick F4 after that.
 
 ## F5 Dashboard: coupons, orders, reports
 
@@ -81,4 +81,4 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 - No mock is left for an endpoint that exists.
 - `api-gaps.md` has no open row that breaks a screen.
 
-**State (2026-12-27):** built. On the demo API, at phone and desktop width, an order goes from placed to delivered and paid through the UI only, and no open row in `api-gaps.md` breaks a screen. The real API has coupons, so they are not mocked there, but no staff login was available to try them. Orders are placed there for real, and everything after that is mocked. Left: log in as an admin on the real API and add, edit and stop a coupon; when Phases 5 to 7 are done, compare the guesses in `api-gaps.md` with their code and repeat the order's path. Tick F5 after that.
+**State (2026-12-29):** built. On the demo API, at phone and desktop width, an order goes from placed to delivered and paid through the UI only, and no open row in `api-gaps.md` breaks a screen. The order queue, the order page and the four steps follow the code of P6-T01 and P6-T02, but they stay mocked until mark-paid (P6-T03) and staff cancel (P6-T04) exist, and no staff login was available to try them on the real API. Left, as an admin on the real API: add, edit and stop a coupon, and filter the audit log by order changes. After P6-T04: take `manageOrders` out of `HALF_BUILT` in `src/mocks/start.js`, compare the last guesses with the code, and take an order from placed to paid. After Phase 7: the same for the reports and returns. Tick F5 after that.
