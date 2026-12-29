@@ -7,9 +7,9 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 | | Task | Backend it needs | State of the backend |
 |---|---|---|---|
 | [ ] | F1 Foundation and accounts | Phase 2 | ready |
-| [ ] | F2 Store and cart | Phase 3, P4-T02, P4-T03 | ready |
-| [ ] | F3 Dashboard: catalog and administration | P2-T05, P2-T10, Phase 3, P4-T01 | ready |
-| [ ] | F4 Checkout and customer orders | P4-T05, P4-T06, Phase 5 | ready |
+| [x] | F2 Store and cart | Phase 3, P4-T02, P4-T03 | ready |
+| [x] | F3 Dashboard: catalog and administration | P2-T05, P2-T10, Phase 3, P4-T01 | ready |
+| [x] | F4 Checkout and customer orders | P4-T05, P4-T06, Phase 5 | ready |
 | [ ] | F5 Dashboard: coupons, orders, reports | P4-T04, Phase 6, P7-T02 to P7-T04 | coupons, order queue and steps ready; mark-paid, staff cancel, reports and returns not built |
 
 ---
@@ -27,7 +27,7 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 - Field errors from the API appear under the right field. `401`, `403` and `429` each get a clear message.
 - Staff land on the dashboard and customers on the store; neither can open the other's pages by typing the URL.
 
-**State (2026-12-24):** built. The customer side of the list was checked in Chrome on the real API (the `429` message with a simulated answer, to keep the login limit free). Left on the real API: a staff login landing on the dashboard, and the link in a real reset email. Both work on the demo API. Tick F1 after that.
+**State (2026-12-30):** built. The customer side and an admin login landing on the dashboard were checked in Chrome on the real API (the `429` message with a simulated answer, to keep the login limit free). Left: the link in a real reset email, which only the owner of the Resend account can open. It works on the demo API. Tick F1 after that.
 
 ## F2 Store and cart
 
@@ -41,7 +41,7 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 - A guest who presses "Add to cart" logs in and comes back to the same product.
 - Cart lines with a problem say what is wrong and how to fix it, and are visibly outside the subtotal.
 
-**State (2026-12-26):** built. The whole list passes on the demo API, at phone and desktop width. The backend was off, so nothing was checked on the real API: the demo products and the filters were only checked against its validation rules. Left: run `npm run seed:demo`, then try a search (it needs the Atlas search index) and a cart on the real API. Tick F2 after that.
+**State (2026-12-30):** done. Checked on the demo API at phone and desktop width, and on the real API in Chrome: a search with filters in a new tab, a guest who logs in and comes back to the same choice, and cart lines that are short on stock or no longer sold.
 
 ## F3 Dashboard: catalog and administration
 
@@ -55,7 +55,7 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 - Each role sees only its own sections, following the permissions in the backend's `docs/02-decisions.md`.
 - Conflicts (`409`), such as deleting a product that has stock, explain what to do next.
 
-**State (2026-12-26):** built. The whole list passes on the demo API, at phone and desktop width. The backend was off, so nothing was checked on the real API. Left: log in there as an admin, add a category and a product with stock, open the product in the store, and try to delete it while it has stock. Tick F3 after that.
+**State (2026-12-30):** done. Checked on the demo API at phone and desktop width, with every role. On the real API, as an admin: a category and a product with stock, the product in the store, and deleting it with stock and while an open order holds it. The two other staff roles were not tried there.
 
 ## F4 Checkout and customer orders
 
@@ -67,7 +67,7 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 - If the total changes before the order is placed, the customer sees the new total and confirms again.
 - Coupon errors, "we do not deliver there" and short stock each have their own message.
 
-**State (2026-12-29):** built. The whole list passes on the demo API, at phone and desktop width. Checked in Chrome on the real API: the quote, the delivery fee, a governorate without delivery, an unknown coupon code, placing an order, the list and its filter, the order page, cancelling with and without a reason, cancelling too late (`409`), and an order that does not exist. Returns on the order page are still mocked (P7-T04). Left: place an order with a coupon that works and cancel it (an admin has to add the coupon first). Tick F4 after that.
+**State (2026-12-30):** done. Checked on the demo API at phone and desktop width, and on the real API in Chrome: the quote, the delivery fee, a governorate without delivery, coupons that work and that do not, placing an order, the list and its filter, the order page, cancelling (also too late), and the stock and the coupon use coming back. Returns on the order page are still mocked (P7-T04); they belong to F5.
 
 ## F5 Dashboard: coupons, orders, reports
 
@@ -81,4 +81,4 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 - No mock is left for an endpoint that exists.
 - `api-gaps.md` has no open row that breaks a screen.
 
-**State (2026-12-29):** built. On the demo API, at phone and desktop width, an order goes from placed to delivered and paid through the UI only, and no open row in `api-gaps.md` breaks a screen. The order queue, the order page and the four steps follow the code of P6-T01 and P6-T02, but they stay mocked until mark-paid (P6-T03) and staff cancel (P6-T04) exist, and no staff login was available to try them on the real API. Left, as an admin on the real API: add, edit and stop a coupon, and filter the audit log by order changes. After P6-T04: take `manageOrders` out of `HALF_BUILT` in `src/mocks/start.js`, compare the last guesses with the code, and take an order from placed to paid. After Phase 7: the same for the reports and returns. Tick F5 after that.
+**State (2026-12-30):** built. On the demo API, at phone and desktop width, an order goes from placed to delivered and paid through the UI only, and no open row in `api-gaps.md` breaks a screen. Checked on the real API as an admin: coupons (add, edit, stop, start, history), the audit log by order changes, and, with every mock off (`VITE_DEMO=off`), the order queue with its views and searches and an order from placed to delivered. The order pages stay mocked in normal development until mark-paid (P6-T03) and staff cancel (P6-T04) exist. After those: take `manageOrders` out of `HALF_BUILT` in `src/mocks/start.js`, compare the last guesses with the code, and confirm the cash and cancel an order. After Phase 7: the same for the reports and returns, then delete `real-api-parts.js`. Tick F5 after that.
