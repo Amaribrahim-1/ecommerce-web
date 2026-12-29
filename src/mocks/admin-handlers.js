@@ -55,13 +55,31 @@ const listUsersSchema = z.object({
   email: z.string().trim().toLowerCase().min(1).max(254).optional(),
 });
 
+// The API refuses the names that it does not know.
+const AUDIT_ACTIONS = [
+  'user.role_changed',
+  'user.status_changed',
+  'product.created',
+  'product.deleted',
+  'variant.created',
+  'variant.price_changed',
+  'variant.stock_adjusted',
+  'shipping_zone.created',
+  'shipping_zone.fee_changed',
+  'shipping_zone.deleted',
+  'coupon.created',
+  'coupon.changed',
+  'order.status_changed',
+  'order.payment_status_changed',
+];
+const AUDIT_ENTITY_TYPES = ['User', 'Product', 'Variant', 'ShippingZone', 'Coupon', 'Order'];
 const listAuditSchema = z
   .object({
     ...pagination,
-    entityType: z.enum(['User', 'Product', 'Variant', 'ShippingZone', 'Coupon']).optional(),
+    entityType: z.enum(AUDIT_ENTITY_TYPES, { error: 'Invalid entity type' }).optional(),
     entityId: objectId.optional(),
     actorId: objectId.optional(),
-    action: z.string().optional(),
+    action: z.enum(AUDIT_ACTIONS, { error: 'Invalid action' }).optional(),
     from: moment('from'),
     to: moment('to'),
   })

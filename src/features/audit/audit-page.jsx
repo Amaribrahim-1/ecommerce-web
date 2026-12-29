@@ -159,8 +159,8 @@ export default function AuditPage() {
   return (
     <>
       <PageHeader title="Audit log">
-        Changes to products, prices, stock, delivery fees, coupons and roles. Nobody can edit or
-        delete it.
+        Changes to products, prices, stock, orders, delivery fees, coupons and roles. Nobody can
+        edit or delete it.
       </PageHeader>
       <Filters filters={filters} staff={staff} onChange={change} />
       <div className="mb-4 flex min-h-9 flex-wrap items-center gap-3">

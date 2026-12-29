@@ -25,9 +25,9 @@ export const ACTION_LABELS = {
   'return_request.status_changed': 'Return moved on',
 };
 
-// The filter refuses what the API does not know, and it does not have orders and
-// returns yet (see docs/api-gaps.md).
-const isKnownToApi = (name) => !/^(order|return)/i.test(name);
+// The filter refuses what the API does not know, and it does not have returns yet
+// (see docs/api-gaps.md).
+const isKnownToApi = (name) => !/^return/i.test(name);
 export const FILTER_ACTIONS = Object.keys(ACTION_LABELS).filter(isKnownToApi);
 
 export const ENTITY_LABELS = {
