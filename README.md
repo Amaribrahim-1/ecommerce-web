@@ -63,7 +63,7 @@ Every `VITE_` variable is public in the browser, so never put a secret in one. A
 
 ## State
 
-Accounts, catalog, cart, prices, coupons, administration and the customer's orders use the real API. The staff's order pages, returns and the two reports are not finished in the backend, so in development the demo API answers for them. Their shape until then is a guess, listed in [docs/api-gaps.md](docs/api-gaps.md).
+Accounts, catalog, cart, prices, coupons, administration and orders use the real API, for customers and for staff. Returns and the two reports do not exist in the backend yet, so in development the demo API answers for them. Their shape until then is a guess, listed in [docs/api-gaps.md](docs/api-gaps.md).
 
 ## Checks
 
@@ -75,6 +75,8 @@ npm run build
 ```
 
 The end-to-end tests need Google Chrome. They include an accessibility scan (axe) of the pages and dialogs.
+
+`npm run check:real` takes two orders through the UI on the real API, with every staff role. It needs both servers running and the login of an admin, and only a development database: it leaves a few accounts and orders named "Check".
 
 ## How it is built
 

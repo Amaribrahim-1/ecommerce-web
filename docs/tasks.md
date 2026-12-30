@@ -10,7 +10,7 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 | [x] | F2 Store and cart | Phase 3, P4-T02, P4-T03 | ready |
 | [x] | F3 Dashboard: catalog and administration | P2-T05, P2-T10, Phase 3, P4-T01 | ready |
 | [x] | F4 Checkout and customer orders | P4-T05, P4-T06, Phase 5 | ready |
-| [ ] | F5 Dashboard: coupons, orders, reports | P4-T04, Phase 6, P7-T02 to P7-T04 | coupons, order queue and steps ready; mark-paid, staff cancel, reports and returns not built |
+| [ ] | F5 Dashboard: coupons, orders, reports | P4-T04, Phase 6, P7-T02 to P7-T04 | coupons and Phase 6 ready; reports and returns not built |
 
 ---
 
@@ -55,7 +55,7 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 - Each role sees only its own sections, following the permissions in the backend's `docs/02-decisions.md`.
 - Conflicts (`409`), such as deleting a product that has stock, explain what to do next.
 
-**State (2026-12-30):** done. Checked on the demo API at phone and desktop width, with every role. On the real API, as an admin: a category and a product with stock, the product in the store, and deleting it with stock and while an open order holds it. The two other staff roles were not tried there.
+**State (2026-12-30):** done. Checked on the demo API at phone and desktop width, with every role. On the real API, as an admin: a category and a product with stock, the product in the store, and deleting it with stock and while an open order holds it. The sections and guards match the backend's `docs/design/permissions-matrix.md`. The two other staff roles were still not tried there: `npm run check:real` does it, and needs an admin login.
 
 ## F4 Checkout and customer orders
 
@@ -81,4 +81,10 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 - No mock is left for an endpoint that exists.
 - `api-gaps.md` has no open row that breaks a screen.
 
-**State (2026-12-30):** built. On the demo API, at phone and desktop width, an order goes from placed to delivered and paid through the UI only, and no open row in `api-gaps.md` breaks a screen. Checked on the real API as an admin: coupons (add, edit, stop, start, history), the audit log by order changes, and, with every mock off (`VITE_DEMO=off`), the order queue with its views and searches and an order from placed to delivered. The order pages stay mocked in normal development until mark-paid (P6-T03) and staff cancel (P6-T04) exist. After those: take `manageOrders` out of `HALF_BUILT` in `src/mocks/start.js`, compare the last guesses with the code, and confirm the cash and cancel an order. After Phase 7: the same for the reports and returns, then delete `real-api-parts.js`. Tick F5 after that.
+**State (2026-12-30):** open until Phase 7. Everything is built, and only the parts of P7-T02, P7-T03 and P7-T04 are still mocked beside the real API. On the demo API, at phone and desktop width, an order goes from placed to delivered and paid through the UI only. No open row in `api-gaps.md` breaks a screen.
+
+Checked on the real API as an admin, before Phase 6 ended: coupons, the audit log by order changes, the order queue, and an order from placed to delivered. Checked there after it, with normal settings: a customer places and cancels an order, and gets `403` for every staff request.
+
+Left:
+- **`npm run check:real`, once, with an admin login.** It covers mark-paid, staff cancel from packing with a coupon, two tabs on one order, the audit log and all three staff roles. It passed on the demo API; it has not run on the real one yet.
+- P7-T02, P7-T03 and P7-T04: for each, compare the guess in `api-gaps.md` with the code, then take the part out of `src/mocks/real-api-parts.js`. Delete that file after the last one, and tick F5.

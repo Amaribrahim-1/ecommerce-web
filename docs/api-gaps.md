@@ -26,13 +26,10 @@ The backend is the source of truth. This file holds what the frontend needs but 
 
 ## Guesses (the endpoint does not exist yet)
 
-Mocks follow these. Check each one against the real code when its task is done. `src/mocks/start.js` lists the routes of each part; a part goes to the real API by itself when all its routes exist.
-
-**The staff's order pages do not switch by themselves.** `/admin/orders` checks the token for the whole router, so a route that was never built answers `401`, the same as one that exists. When P6-T03 and P6-T04 are done, take `manageOrders` out of `HALF_BUILT` in `src/mocks/start.js`. Until then those pages show copies of the orders placed in this browser, although the queue, the order and its four steps (P6-T01, P6-T02) are ready and the UI already follows them.
+Mocks follow these. **Nothing here switches to the real API by itself.** A route that was never built can answer `401`, the same as one that exists, when its router checks the token first: `/users/me/orders/:id/return-requests` does that today, and `/admin/reports` will if it becomes one router. So when a task is done, check its row against the real code, change the UI and the demo API where they differ, then take the part out of `PARTS` in `src/mocks/real-api-parts.js`. The returns are one part: they leave together, when all four routes work.
 
 | Backend task | Endpoint | Guess |
 |---|---|---|
-| P6-T03, P6-T04 | `/admin/orders/:id/mark-paid`, `/cancel` | `POST`, answers `{ order }` like the other steps. Cancelling needs a `reason`. A wrong state is a `409`. After mark-paid the order has `paidAt`, for the customer too: the page says "Paid in cash on" that day, and only "Paid in cash" without it. |
 | P7-T02 | `/admin/reports/sales` | `GET` with `from` and `to` (at most 366 days), answers `{ report: { from, to, revenue, paidOrders, averageOrderValue, ordersByStatus, couponOrders, totalDiscount } }`. An order belongs to the day it was placed. |
 | P7-T03 | `/admin/reports/low-stock` | `GET` with `threshold`, `page`, `limit`, answers `{ variants: [{ variantId, productId, title, sku, size, color, stock }] }` and `meta`. |
 | P7-T04 | Return requests, customer | `POST /users/me/orders/:id/return-requests` with `{ items: [{ variantId, quantity }], reason }`. `GET /users/me/return-requests`: the page reads the newest 100 and picks those of the order, so an `orderId` filter would help. Allowed for 14 days after delivery, one open request for each order. |
