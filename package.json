@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "seed:demo": "node scripts/seed-demo.js",
+    "check:real": "node scripts/check-real-api.js",
     "lint": "eslint .",
     "format": "prettier . --write",
     "format:check": "prettier . --check"

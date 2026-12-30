@@ -131,7 +131,7 @@ export async function seedDemo({ apiUrl, email, password, log = console.log }) {
   return counts;
 }
 
-async function askCredentials() {
+export async function askCredentials() {
   const { DEMO_STAFF_EMAIL: email, DEMO_STAFF_PASSWORD: password } = process.env;
   if (email && password) return { email, password };
   if (!process.stdin.isTTY) {
