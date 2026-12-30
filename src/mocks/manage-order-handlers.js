@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { STATUS_LABELS } from '@/features/orders/status';
 import { emailSchema } from '@/lib/validation';
 import {
   Failure,
@@ -22,9 +23,7 @@ import {
 } from './order-data';
 import { reasonText, refusedStep, STATUSES } from './order-handlers';
 
-// The staff's order endpoints: the queue, one order and its steps as the backend
-// has them (P6-T01 and P6-T02). mark-paid and cancel (P6-T03 and P6-T04) are a
-// guess: see docs/api-gaps.md.
+// The staff's order endpoints, as the backend has them (P6-T01 to P6-T04).
 const statusList = z
   .string()
   .transform((text) => text.split(',').map((status) => status.trim()))
@@ -61,7 +60,7 @@ const shipSchema = z.object({
   carrier: shortText('Carrier', 100),
   trackingNote: shortText('Tracking note', 500),
 });
-const cancelSchema = z.object({ reason: reasonText.min(1, { error: 'Reason is required' }) });
+const cancelSchema = z.object({ reason: reasonText.min(1, { error: 'Reason cannot be empty' }) });
 
 // Each step has its own endpoint and starts from one status only.
 const STEPS = { accept: 'pending', pack: 'accepted', ship: 'packing', deliver: 'shipped' };
@@ -153,9 +152,14 @@ export function manageOrderHandlers(handle, store) {
 
     handleStaff('post', '/:id/mark-paid', (info) => {
       const { order, actor, answer } = info;
-      if (order.paymentStatus === 'paid') throw new Failure(409, 'This order is already paid');
+      if (order.paymentStatus === 'paid') {
+        throw new Failure(409, 'The payment of this order is already confirmed');
+      }
       if (!isUnpaid(order)) {
-        throw new Failure(409, `Only a delivered order can be paid; it is ${order.status}`);
+        throw new Failure(
+          409,
+          `Payment can be confirmed only after delivery; the order status is "${STATUS_LABELS[order.status]}"`,
+        );
       }
       markPaid(order, { by: actor._id });
       recordChange(info, 'paymentStatus', 'pending');

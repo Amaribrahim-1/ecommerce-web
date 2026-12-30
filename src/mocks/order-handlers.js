@@ -14,18 +14,18 @@ import {
 import { cancel, makeOrder, toCustomerOrder, toOrderSummary } from './order-data';
 
 // The customer's order endpoints, as the backend has them (P5-T01, P5-T04 and
-// P5-T05). Like manage-order-, return- and report-handlers.js, they run in two
-// places, and `store` holds what is different: on the demo data
-// (checkout-handlers.js), and beside the real API (real-api-parts.js).
+// P5-T05). `store` holds what they need from the rest of the demo data
+// (checkout-handlers.js). The returns and the reports also run beside the real API
+// (real-api-parts.js), with a store that has only the parts marked with *.
 //
 // store:
-// - identify(info, roles): who is asking, or a 401 or 403;
+// - identify(info, roles) *: who is asking, or a 401 or 403;
 // - price(info, user, body): { quote, address };
-// - place(info, user): the order that the real API made, or null to make it here;
 // - placed(info, user, order), cancelled(info, actor, order): stock and coupon;
-// - record(info, entry): one entry in the audit log;
-// - findOrder(info, id): a customer's own order that is not in `info.db`;
-// - allOrders(info), allProducts(info): what the reports read.
+// - record(info, entry) *: one entry in the audit log;
+// - findOrder(info, id, user) *: one of the customer's own orders;
+// - allOrders(info, range), allProducts(info) *: what the reports read. The range
+//   may be ignored; the report filters again.
 export const reasonText = z
   .string({ error: 'Reason is required' })
   .trim()
@@ -53,31 +53,6 @@ const cancelSchema = z.object({
 export const refusedStep = ({ status }) =>
   new Failure(409, `This step is not allowed now; the order status is "${STATUS_LABELS[status]}"`);
 
-// Apart from the rest: beside the real API it also copies the orders that are
-// placed there, for the staff's pages.
-export function placeOrderHandlers(handle, store) {
-  return [
-    handle('post', '/orders', async (info) => {
-      const { db, request } = info;
-      const user = await store.identify(info, ['customer']);
-      const placed = await store.place?.(info, user);
-      if (placed) {
-        db.orders.push(placed);
-        return ok({ order: toCustomerOrder(placed) }, { status: 201 });
-      }
-      const { expectedTotal, ...body } = await readBody(request, placeOrderSchema);
-      const { quote, address } = await store.price(info, user, body);
-      if (expectedTotal !== quote.total) {
-        throw new Failure(409, 'The total of your order has changed', [{ total: quote.total }]);
-      }
-      const order = makeOrder({ user, address, quote });
-      await store.placed(info, user, order);
-      db.orders.push(order);
-      return ok({ order: toCustomerOrder(order) }, { status: 201 });
-    }),
-  ];
-}
-
 export function orderHandlers(handle, store) {
   const handleOwn = (method, path, resolve) =>
     handle(method, `/users/me/orders${path}`, async (info) => {
@@ -90,6 +65,20 @@ export function orderHandlers(handle, store) {
     });
 
   return [
+    handle('post', '/orders', async (info) => {
+      const { db, request } = info;
+      const user = await store.identify(info, ['customer']);
+      const { expectedTotal, ...body } = await readBody(request, placeOrderSchema);
+      const { quote, address } = await store.price(info, user, body);
+      if (expectedTotal !== quote.total) {
+        throw new Failure(409, 'The total of your order has changed', [{ total: quote.total }]);
+      }
+      const order = makeOrder({ user, address, quote });
+      await store.placed(info, user, order);
+      db.orders.push(order);
+      return ok({ order: toCustomerOrder(order) }, { status: 201 });
+    }),
+
     handleOwn('get', '', ({ user, db, request }) => {
       const { status, ...query } = readQuery(request, listOrdersSchema);
       const found = newestFirst(db.orders).filter(

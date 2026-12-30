@@ -125,14 +125,13 @@ const handleWith =
 
 export const handle = handleWith({ load: loadDb, save: saveDb });
 
-// The orders and returns that stand beside the real API (see real-api-parts.js)
-// are kept apart from the demo data.
-const LOCAL_ORDERS = 'dukkan.local-orders';
+// The returns that stand beside the real API (see real-api-parts.js) are kept
+// apart from the demo data. The key is from the time when orders were in it too.
+const LOCAL_RETURNS = 'dukkan.local-orders';
 export const handleLocal = handleWith({
-  load: () => ({
-    orders: [],
-    returnRequests: [],
-    ...JSON.parse(localStorage.getItem(LOCAL_ORDERS)),
-  }),
-  save: (db) => localStorage.setItem(LOCAL_ORDERS, JSON.stringify(db)),
+  load: () => {
+    const { returnRequests = [] } = JSON.parse(localStorage.getItem(LOCAL_RETURNS)) ?? {};
+    return { returnRequests };
+  },
+  save: (db) => localStorage.setItem(LOCAL_RETURNS, JSON.stringify(db)),
 });

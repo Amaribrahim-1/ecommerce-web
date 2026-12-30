@@ -23,8 +23,7 @@ export const useStaffOrder = (id) =>
   );
 
 // Every change of an order goes through here. `allowedActions` names the state
-// that the order would move to, and the API has one endpoint for each step. The
-// last two are still a guess (see docs/api-gaps.md).
+// that the order would move to, and the API has one endpoint for each step.
 const ENDPOINTS = {
   accepted: 'accept',
   packing: 'pack',

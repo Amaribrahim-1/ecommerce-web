@@ -78,10 +78,7 @@ export function returnHandlers(handle, store) {
       const { db, request } = info;
       const user = await asCustomer(info);
       const { id } = readParams(info.params, 'id');
-      // The API's order comes first: a copy in this browser can be old.
-      const order =
-        (await store.findOrder(info, id)) ??
-        db.orders.find((item) => item._id === id && item.userId === user._id);
+      const order = await store.findOrder(info, id, user);
       if (!order) throw new Failure(404, 'Order not found');
       const body = await readBody(request, createSchema);
       ensureReturnable(order);

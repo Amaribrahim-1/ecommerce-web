@@ -11,16 +11,10 @@ const accounts = [
   ['Order operator', 'orders@demo.test'],
 ];
 
-// With the real API, only these pages show anything made up. The first part that
-// fits gives the text.
-const LOCAL_ORDERS =
-  'Demo page: it shows copies of the orders placed in this browser, and what you do with them stays here.';
+// With the real API, only these pages show anything made up.
 const LOCAL_RETURNS =
   'The API does not have returns yet, so a return that you ask for or answer stays in this browser.';
 const PAGES = [
-  ['placeOrder', /^\/checkout/, 'Demo page: the order is saved in this browser only.'],
-  ['orders', /^\/account\/orders(\/|$)/, LOCAL_ORDERS],
-  ['manageOrders', /^\/dashboard\/orders(\/|$)/, LOCAL_ORDERS],
   ['returns', /^\/(account\/orders\/|dashboard\/returns)/, LOCAL_RETURNS],
   ['sales', /^\/dashboard\/sales/, 'Demo page: the API does not have this report yet.'],
   ['lowStock', /^\/dashboard\/low-stock/, 'Demo page: the API does not have this report yet.'],

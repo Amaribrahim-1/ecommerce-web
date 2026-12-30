@@ -25,7 +25,7 @@ export const salesHandlers = (handle, store) => [
   handle('get', '/admin/reports/sales', async (info) => {
     await store.identify(info, ['admin']);
     const { from, to } = readQuery(info.request, salesSchema);
-    const orders = (await store.allOrders(info)).filter(
+    const orders = (await store.allOrders(info, { from, to })).filter(
       ({ createdAt }) =>
         Date.parse(createdAt) >= Date.parse(from) && Date.parse(createdAt) <= Date.parse(to),
     );

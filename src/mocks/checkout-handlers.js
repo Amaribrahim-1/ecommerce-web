@@ -2,7 +2,7 @@ import { findVariant, readCart } from './cart-handlers';
 import { authenticate, Failure, handle, ok, readBody } from './core';
 import { recordAudit } from './db';
 import { manageOrderHandlers } from './manage-order-handlers';
-import { orderHandlers, placeOrderHandlers, quoteSchema } from './order-handlers';
+import { orderHandlers, quoteSchema } from './order-handlers';
 import { lowStockHandlers, salesHandlers } from './report-handlers';
 import { returnHandlers } from './return-handlers';
 
@@ -124,7 +124,8 @@ const demoStore = {
     countUse(db, order, -1);
   },
   record: ({ db }, entry) => recordAudit(db, entry),
-  findOrder: () => null,
+  findOrder: ({ db }, id, user) =>
+    db.orders.find((order) => order._id === id && order.userId === user._id),
   allOrders: ({ db }) => db.orders,
   allProducts: ({ db }) => db.products,
 };
@@ -136,12 +137,7 @@ export const checkoutHandlers = [
     return ok({ quote: priceCart(info.db, user, body).quote });
   }),
 
-  ...[
-    placeOrderHandlers,
-    orderHandlers,
-    manageOrderHandlers,
-    returnHandlers,
-    salesHandlers,
-    lowStockHandlers,
-  ].flatMap((handlersOf) => handlersOf(handle, demoStore)),
+  ...[orderHandlers, manageOrderHandlers, returnHandlers, salesHandlers, lowStockHandlers].flatMap(
+    (handlersOf) => handlersOf(handle, demoStore),
+  ),
 ];
