@@ -10,7 +10,7 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 | [x] | F2 Store and cart | Phase 3, P4-T02, P4-T03 | ready |
 | [x] | F3 Dashboard: catalog and administration | P2-T05, P2-T10, Phase 3, P4-T01 | ready |
 | [x] | F4 Checkout and customer orders | P4-T05, P4-T06, Phase 5 | ready |
-| [ ] | F5 Dashboard: coupons, orders, reports | P4-T04, Phase 6, P7-T02 to P7-T04 | coupons and Phase 6 ready; reports and returns not built |
+| [ ] | F5 Dashboard: coupons, orders, reports | P4-T04, Phase 6, P7-T02 to P7-T04 | all ready but the returns (P7-T04) |
 
 ---
 
@@ -81,10 +81,10 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 - No mock is left for an endpoint that exists.
 - `api-gaps.md` has no open row that breaks a screen.
 
-**State (2026-12-30):** open until Phase 7. Everything is built, and only the parts of P7-T02, P7-T03 and P7-T04 are still mocked beside the real API. On the demo API, at phone and desktop width, an order goes from placed to delivered and paid through the UI only. No open row in `api-gaps.md` breaks a screen.
+**State (2026-12-31):** open until P7-T04. Everything is built, and only the returns are still mocked beside the real API. The sales summary and the low-stock report were checked in Chrome, at phone and desktop width, on the real backend code with a temporary database: right numbers, no demo bar, and a range that is too long says why. On the demo API, at phone and desktop width, an order goes from placed to delivered and paid through the UI only. No open row in `api-gaps.md` breaks a screen.
 
 Checked on the real API as an admin, before Phase 6 ended: coupons, the audit log by order changes, the order queue, and an order from placed to delivered. Checked there after it, with normal settings: a customer places and cancels an order, and gets `403` for every staff request.
 
 Left:
 - **`npm run check:real`, once, with an admin login.** It covers mark-paid, staff cancel from packing with a coupon, two tabs on one order, the audit log and all three staff roles. It passed on the demo API; it has not run on the real one yet.
-- P7-T02, P7-T03 and P7-T04: for each, compare the guess in `api-gaps.md` with the code, then take the part out of `src/mocks/real-api-parts.js`. Delete that file after the last one, and tick F5.
+- P7-T04 (returns): compare the guess in `api-gaps.md` with the code, then delete `src/mocks/real-api-parts.js` and tick F5.

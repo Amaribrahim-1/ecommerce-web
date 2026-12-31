@@ -91,8 +91,8 @@ export default function LowStockPage() {
         empty={
           <EmptyState icon={PackageCheckIcon} title="Nothing is running out">
             {threshold === '0'
-              ? 'Every variant on sale has at least one unit.'
-              : `Every variant on sale has more than ${threshold} units.`}
+              ? 'Every active variant has at least one unit.'
+              : `Every active variant has more than ${threshold} units.`}
           </EmptyState>
         }
       />

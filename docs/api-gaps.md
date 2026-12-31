@@ -15,7 +15,7 @@ The backend is the source of truth. This file holds what the frontend needs but 
 | `GET /admin/audit-logs`, variants and orders | An entry has only the id, and there is no way to look up one variant. An order entry has no order number. | Reads every product to find the name of a variant. An order shows the end of its id. | Return the item's name, or the order's number, with each entry. |
 | `409` answers | There is no error code, only a sentence, and a repeated SKU is not named. | Matches words in the sentence, so rewording it can lose the better text. At checkout the words also decide where the reason is shown (address, coupon, items): `src/features/checkout/problems.js`. With several variants, the form cannot mark the wrong SKU. Deleting a product has two reasons, stock and an open order, told apart by the word "order" (`edit-product-page.jsx`). | Add a stable `code`, and the repeated value in `details`. |
 | `POST /checkout/quote` | Nothing tells a customer which governorates have delivery before they choose an address. | Says it at checkout, after the address is chosen. | A public list of the governorates with an active zone, with the fee. |
-| Auth routes, `429` | `Retry-After` is sent, but CORS does not expose it, so the browser hides it from the page. | Always says "wait 15 minutes". | Add `exposedHeaders: ['Retry-After']` to the `cors()` options in `app.js`. |
+| `429` answers (auth routes, `POST /orders`) | `Retry-After` is sent, but CORS does not expose it, so the browser hides it from the page. | Always says "wait 15 minutes". | Add `exposedHeaders: ['Retry-After']` to the `cors()` options in `app.js`. |
 
 | `GET /admin/audit-logs`, filters | `action` and `entityType` accept only a fixed list, which has nothing for returns yet. | Has the texts for those entries, but leaves them out of the filter, because the API would refuse them. | Add the return actions to `AUDIT_ACTIONS` in Phase 7; then change `isKnownToApi` in `src/features/audit/describe.js`. |
 
@@ -23,15 +23,15 @@ The backend is the source of truth. This file holds what the frontend needs but 
 
 - With Resend's test sender, the reset email reaches only the Resend account's own address.
 - Auth routes allow 10 requests per 15 minutes per route by default. Repeated login tests can hit `429`.
+- `POST /orders` allows 10 requests per 15 minutes for each customer account.
+- The low-stock page always sends its own threshold and starts at 5 (`src/features/reports/thresholds.js`), so the backend's `LOW_STOCK_THRESHOLD` does not change it.
 
 ## Guesses (the endpoint does not exist yet)
 
-Mocks follow these. **Nothing here switches to the real API by itself.** A route that was never built can answer `401`, the same as one that exists, when its router checks the token first: `/users/me/orders/:id/return-requests` does that today, and `/admin/reports` will if it becomes one router. So when a task is done, check its row against the real code, change the UI and the demo API where they differ, then take the part out of `PARTS` in `src/mocks/real-api-parts.js`. The returns are one part: they leave together, when all four routes work.
+Mocks follow these. **Nothing here switches to the real API by itself.** A route that was never built can answer `401`, the same as one that exists, when its router checks the token first: `/users/me/orders/:id/return-requests` does that today. So when a task is done, check its row against the real code, change the UI and the demo API where they differ, then take the part out of `PARTS` in `src/mocks/real-api-parts.js`. The returns are one part: they leave together, when all four routes work.
 
 | Backend task | Endpoint | Guess |
 |---|---|---|
-| P7-T02 | `/admin/reports/sales` | `GET` with `from` and `to` (at most 366 days), answers `{ report: { from, to, revenue, paidOrders, averageOrderValue, ordersByStatus, couponOrders, totalDiscount } }`. An order belongs to the day it was placed. |
-| P7-T03 | `/admin/reports/low-stock` | `GET` with `threshold`, `page`, `limit`, answers `{ variants: [{ variantId, productId, title, sku, size, color, stock }] }` and `meta`. |
 | P7-T04 | Return requests, customer | `POST /users/me/orders/:id/return-requests` with `{ items: [{ variantId, quantity }], reason }`. `GET /users/me/return-requests`: the page reads the newest 100 and picks those of the order, so an `orderId` filter would help. Allowed for 14 days after delivery, one open request for each order. |
 | P7-T04 | Return requests, staff | `GET /admin/return-requests` with `status`; `PATCH /:id` with `{ status }` or `{ refundStatus: "refunded_manually" }`. A request has `orderNumber`, `customer`, and the title, SKU, size and color of its items. `received` makes the refund `pending`. |
 

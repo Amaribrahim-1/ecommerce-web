@@ -14,11 +14,7 @@ const accounts = [
 // With the real API, only these pages show anything made up.
 const LOCAL_RETURNS =
   'The API does not have returns yet, so a return that you ask for or answer stays in this browser.';
-const PAGES = [
-  ['returns', /^\/(account\/orders\/|dashboard\/returns)/, LOCAL_RETURNS],
-  ['sales', /^\/dashboard\/sales/, 'Demo page: the API does not have this report yet.'],
-  ['lowStock', /^\/dashboard\/low-stock/, 'Demo page: the API does not have this report yet.'],
-];
+const PAGES = [['returns', /^\/(account\/orders\/|dashboard\/returns)/, LOCAL_RETURNS]];
 
 export function DemoBanner() {
   const { pathname } = useLocation();

@@ -2,15 +2,17 @@ import { z } from 'zod';
 import { moment, ok, pageOf, pagination, readQuery } from './core';
 import { STATUSES } from './order-handlers';
 
-// The two reports (P7-T02 and P7-T03), a guess: see docs/api-gaps.md.
+// The two reports (P7-T02 and P7-T03), with the rules of the real API.
 const MAX_DAYS = 366;
+// One hour more: days that start in summer time and end in winter time are longer.
+const MAX_MS = (MAX_DAYS * 24 + 1) * 60 * 60_000;
 const salesSchema = z
   .object({ from: moment('from').nonoptional(), to: moment('to').nonoptional() })
   .refine(({ from, to }) => Date.parse(from) <= Date.parse(to), {
     error: 'from must not be after to',
     path: ['from'],
   })
-  .refine(({ from, to }) => Date.parse(to) - Date.parse(from) <= MAX_DAYS * 24 * 60 * 60_000, {
+  .refine(({ from, to }) => Date.parse(to) - Date.parse(from) <= MAX_MS, {
     error: `The range can be at most ${MAX_DAYS} days`,
     path: ['to'],
   });
