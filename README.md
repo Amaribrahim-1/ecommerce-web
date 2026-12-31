@@ -55,7 +55,7 @@ To use the real API, copy `.env.example` to `.env.local` and set its address:
 | Variable | Default | Meaning |
 |---|---|---|
 | `VITE_API_URL` | `http://localhost:3000/api/v1` | Where the API is. It must allow `http://localhost:5173` in CORS. |
-| `VITE_DEMO` | `auto` | `auto`: the demo API answers when the real one is off, and for the parts it does not have yet. `on`: always. `off`: never. |
+| `VITE_DEMO` | `auto` | `auto`: the demo API answers when the real one is off. `on`: always. `off`: never. |
 
 Every `VITE_` variable is public in the browser, so never put a secret in one. A production build does not contain the demo API.
 
@@ -63,7 +63,7 @@ Every `VITE_` variable is public in the browser, so never put a secret in one. A
 
 ## State
 
-Accounts, catalog, cart, prices, coupons, administration and orders use the real API, for customers and for staff. Returns and the two reports do not exist in the backend yet, so in development the demo API answers for them. Their shape until then is a guess, listed in [docs/api-gaps.md](docs/api-gaps.md).
+Every screen uses the real API, for customers and for staff. What the screens still miss from it is listed in [docs/api-gaps.md](docs/api-gaps.md).
 
 ## Checks
 
@@ -76,7 +76,7 @@ npm run build
 
 The end-to-end tests need Google Chrome. They include an accessibility scan (axe) of the pages and dialogs.
 
-`npm run check:real` takes two orders through the UI on the real API, with every staff role. It needs both servers running and the login of an admin, and only a development database: it leaves a few accounts and orders named "Check".
+`npm run check:real` takes two orders and a return through the UI on the real API, with every staff role. It needs both servers running and the login of an admin, and only a development database: it leaves a few accounts, orders and returns named "Check".
 
 ## How it is built
 

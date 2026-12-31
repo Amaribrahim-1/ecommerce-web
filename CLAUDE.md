@@ -46,7 +46,7 @@ React, Vite, React Router, TanStack Query, Tailwind CSS, shadcn/ui, React Hook F
 - The server owns prices, totals, stock and permissions. The UI shows them and never computes a total to send. Hiding a button is not security.
 - Money and dates are formatted in one place.
 - Every screen handles loading, empty, error and success, and works on a phone and with the keyboard.
-- **Mocks (MSW) only for endpoints that do not exist yet.** Everything else goes to the real API. Remove the handler when the real endpoint is ready.
+- **MSW is only for the demo API and endpoints that do not exist yet.** With the backend running, every existing endpoint is the real one.
 - Demo data goes in **through the API only**, never straight into the database, and never deletes anything it did not create.
 - No secrets in the repo: everything in a `VITE_` variable is public in the browser.
 
@@ -60,8 +60,7 @@ React, Vite, React Router, TanStack Query, Tailwind CSS, shadcn/ui, React Hook F
 - **Vite SPA, not Next.js:** most screens are behind a login, and the API is already a separate server. A Next server in between would also make every login come from one IP for the backend's rate limiter.
 - **English UI, left to right:** the product search index uses English word rules.
 - **Token in `localStorage`, behind one module:** there is no refresh token, so keeping it in memory would log the user out on every reload, and `sessionStorage` would do it in every new tab. Cost: an XSS bug could read it, so never render raw HTML. The token lives one day by default.
-- **Demo API when the backend is off (development only):** `src/mocks/start.js` checks `/health` at startup. If nothing answers, MSW answers instead, a yellow bar says so, and the data and session use their own storage keys. `VITE_DEMO=on|off` forces it. When an endpoint it covers (auth, account, catalog, cart, quote) changes in the backend, change `src/mocks/` too.
-- **Missing parts beside the real API (development only):** `PARTS` in `src/mocks/real-api-parts.js` lists what the backend does not have yet: only `returns` (P7-T04). The rest is real. The list is changed by hand, never by asking the API: a router that checks the token first answers `401` for a route that was never built too, so a half-built part would look finished. Take a part out only when all its routes are built and compared with the mock. A return stays in this browser. Delete the file when P7-T04 is done.
+- **Demo API when the backend is off (development only):** `src/mocks/start.js` checks `/health` at startup. If nothing answers, MSW answers instead, a yellow bar says so, and the data and session use their own storage keys. `VITE_DEMO=on|off` forces it. It covers every endpoint the UI uses, so when one changes in the backend, change `src/mocks/` too.
 - **The store is called Dukkan.** Petrol, saffron, one awning motif; tokens live in `src/index.css`. Light theme only.
 - **Staff are kept out of the whole store, not only the account pages.** `/` sends them to `/dashboard`; anything else shows a 403 page. To see the store as a shopper, log out.
 - **Forms validate on submit, then on change; never on blur.** An error that appears on blur moves the submit button away from the click.
@@ -76,7 +75,7 @@ React, Vite, React Router, TanStack Query, Tailwind CSS, shadcn/ui, React Hook F
 - **Dialogs opened from state use `src/components/shared/dialogs.jsx`**: it gives the focus back to the button that opened them.
 - **Dashboard list filters use `useUrlFilters`**, which starts from the address bar so two quick changes do not undo each other.
 - **Staff order actions come from the server's `allowedActions`**, which names the next state (`accepted`), not the endpoint (`/accept`). `sendAction` (`src/features/manage-orders/api.js`) is the one place that turns one into the other.
-- **Returns have no page of their own for customers:** they are asked for and followed on the order page.
+- **Returns have no page of their own for customers:** they are asked for and followed on the order page. The UI offers only units that are left and hides the button after `returnableUntil`; the API checks both again.
 - **Days in filters, coupons and reports are Cairo days in the URL and the form, UTC moments for the API** (`src/lib/day-range.js`).
 - **At most 4 end-to-end workers.** More of them, or a second Vite server, did not make the run faster, and the computer went off during a run with 8.
 - **The end-to-end tests have their own Vite cache folder** (`E2E` in `vite.config.js`), so they run while `npm run dev` is open.
