@@ -32,6 +32,7 @@ const ADMIN_ONLY = ['sales', 'coupons', 'shipping', 'staff', 'audit-log'];
 const REQUESTS = [
   ['GET', '/admin/users', ['admin']],
   ['GET', '/admin/audit-logs', ['admin']],
+  ['GET', '/admin/categories', ['admin', 'catalog_manager']],
   ['GET', '/admin/coupons', ['admin']],
   ['GET', '/admin/shipping-zones', ['admin']],
   ['GET', '/admin/products', ['admin', 'catalog_manager']],
@@ -110,6 +111,8 @@ export async function placeOrder(page, productUrl, { coupon } = {}) {
   await page.goto(productUrl);
   await press(page, 'Add to cart');
   await expect(page.getByText('You have 1 of this in your cart.')).toBeVisible();
+  await page.goto('/cart');
+  await expect(main(page).locator('h3 a[href^="/products/"]').first()).toBeVisible();
   await page.goto('/checkout');
   const placeButton = page.getByRole('button', { name: /^Place order/ });
   const noAddress = page.getByText('Add an address to see the total.');
@@ -119,6 +122,7 @@ export async function placeOrder(page, productUrl, { coupon } = {}) {
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Name this address').fill('Home');
     await dialog.getByLabel('Governorate').selectOption('cairo');
+    await expect(dialog.getByLabel('Governorate')).toHaveAccessibleDescription(/^Delivery there/);
     await dialog.getByLabel('City or area').fill('Maadi');
     await dialog.getByLabel('Street').fill('Station Street');
     await dialog.getByLabel('Building').fill('3');
@@ -279,7 +283,24 @@ async function checkReturnHistory(page, apiUrl, orderId) {
     const count = status === 'rejected' ? '1 entry' : '4 entries';
     await page.goto(history('ReturnRequest', _id));
     await expect(page.getByText(count, { exact: true })).toBeVisible();
+    await expect(main(page).getByRole('listitem').first()).toContainText('Return for ORD-');
   }
+}
+
+// The lists that carry what the API added for this UI: the search by SKU, the
+// categories with their counts, all staff in one list, and names in the audit log.
+async function checkLists(page, apiUrl, orderId, operatorEmail) {
+  const { data } = (await ask(page, apiUrl, 'GET', `/admin/orders/${orderId}`)).body;
+  const { orderNumber, items } = data.order;
+  await page.goto(`/dashboard/products?q=${encodeURIComponent(items[0].sku)}`);
+  await expect(row(page, items[0].title).first()).toBeVisible();
+  await page.goto('/dashboard/categories');
+  const counts = main(page).getByRole('link', { name: /^\d+ products? in / });
+  await expect(counts.first()).toBeVisible();
+  await page.goto(`/dashboard/staff?email=${encodeURIComponent(operatorEmail)}`);
+  await expect(row(page, operatorEmail)).toBeVisible();
+  await page.goto(history('Order', orderId));
+  await expect(main(page).getByRole('listitem').first()).toContainText(orderNumber);
 }
 
 async function openSections(page, sections, allowed) {
@@ -439,6 +460,7 @@ export async function checkRealApi({ browser, webUrl, apiUrl, admin, prepare, lo
     await checkHistory(boss, cancelledId, [...packed, 'Cancelled'], 'Nothing to pay');
     await checkStockIsBack(boss, apiUrl, cancelledId);
     await checkReturnHistory(boss, apiUrl, paidId);
+    await checkLists(boss, apiUrl, paidId, staff[0].email);
     await boss.goto('/dashboard/coupons');
     await expect(row(boss, coupon)).toContainText('Used 0 times');
     log('ok  the audit log has the orders and returns; stock and coupon use are back');
