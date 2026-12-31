@@ -5,12 +5,14 @@
 //
 // The end-to-end tests run on the demo API. This is the check that the real one
 // behaves the same: one order from placed to delivered and paid, one cancelled
-// from packing with its stock and coupon back, two tabs on one order, the audit
-// log, and what each staff role may open. It asks for the email and password of an
+// from packing with its stock and coupon back, two tabs on one order, a return
+// that is refused and one that ends in a refund, the audit log, and what each
+// staff role may open. It asks for the email and password of an
 // admin, or reads them from DEMO_STAFF_EMAIL and DEMO_STAFF_PASSWORD.
 //
-// For a development database only. Each run leaves one customer, two orders, one
-// stopped coupon and two deactivated staff accounts, all named "Check".
+// For a development database only. Each run leaves one customer, two orders, two
+// return requests, one stopped coupon and two deactivated staff accounts, all
+// named "Check".
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium, expect as baseExpect } from '@playwright/test';
@@ -37,6 +39,9 @@ const REQUESTS = [
   ['GET', '/admin/orders', ['admin', 'order_operator']],
   ['POST', `/admin/orders/${NO_ID}/mark-paid`, ['admin', 'order_operator']],
   ['POST', `/admin/orders/${NO_ID}/cancel`, ['admin', 'order_operator']],
+  ['GET', '/admin/return-requests', ['admin', 'order_operator']],
+  ['PATCH', `/admin/return-requests/${NO_ID}`, ['admin', 'order_operator']],
+  ['GET', '/users/me/return-requests', ['customer']],
   ['GET', '/cart', ['customer']],
   ['GET', '/users/me/orders', ['customer']],
   ['GET', '/users/me/addresses', ['customer']],
@@ -217,6 +222,66 @@ async function cancelFromPacking(page, id, reason) {
   await expect(now(page)).toContainText(`Staff cancelled it. Reason: ${reason}`);
 }
 
+async function askForReturn(page, orderId, reason) {
+  await page.goto(`/account/orders/${orderId}`);
+  await expect(page.getByText(/^You can ask until/)).toBeVisible();
+  await press(page, 'Return items');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('What is wrong with them?').fill(reason);
+  await press(dialog, 'Send request');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('We are looking at your request.')).toBeVisible();
+  await expect(button(page, 'Return items')).toHaveCount(0);
+}
+
+// Refused with a reason first, then asked again and followed to the refund.
+async function returnAndRefund({ customer, operator }, orderId, run) {
+  const first = `Check return ${run}, first`;
+  const second = `Check return ${run}, second`;
+  const refusal = 'It has been washed';
+  const question = operator.getByRole('alertdialog');
+
+  await askForReturn(customer, orderId, first);
+  await operator.goto('/dashboard/returns?status=requested');
+  await row(operator, first)
+    .getByRole('button', { name: /^Refuse/ })
+    .click();
+  const dialog = operator.getByRole('dialog');
+  await dialog.getByLabel('Reason').fill(refusal);
+  await press(dialog, 'Refuse');
+  await expect(dialog).toBeHidden();
+  await customer.goto(`/account/orders/${orderId}`);
+  await expect(customer.getByText(`Reason: ${refusal}`)).toBeVisible();
+
+  await askForReturn(customer, orderId, second);
+  await operator.goto('/dashboard/returns');
+  const request = row(operator, second);
+  for (const step of ['Approve', 'Items received', 'Confirm refund']) {
+    await request.getByRole('button', { name: new RegExp(`^${step}`) }).click();
+    await press(question, step);
+    await expect(question).toBeHidden();
+  }
+  await expect(request).toContainText('Refunded');
+  await expect(request.getByRole('button')).toHaveCount(0);
+
+  await customer.goto(`/account/orders/${orderId}`);
+  await expect(customer.getByText('the money is returned')).toBeVisible();
+  await expect(customer.getByText('Nothing is left to return.')).toBeVisible();
+}
+
+// One entry for the refusal; for the other: approved, received, and two changes
+// of the refund.
+async function checkReturnHistory(page, apiUrl, orderId) {
+  const { body } = await ask(page, apiUrl, 'GET', '/admin/return-requests?limit=100');
+  const own = body.data.returnRequests.filter((request) => request.orderId === orderId);
+  expect(own.map(({ status }) => status).sort()).toEqual(['received', 'rejected']);
+  for (const { _id, status } of own) {
+    const count = status === 'rejected' ? '1 entry' : '4 entries';
+    await page.goto(history('ReturnRequest', _id));
+    await expect(page.getByText(count, { exact: true })).toBeVisible();
+  }
+}
+
 async function openSections(page, sections, allowed) {
   for (const section of sections) {
     await page.goto(`/dashboard/${section}`);
@@ -360,6 +425,9 @@ export async function checkRealApi({ browser, webUrl, apiUrl, admin, prepare, lo
       })(),
     ]);
 
+    await returnAndRefund({ customer, operator }, paidId, run);
+    log('ok  a return is refused with a reason, asked again and refunded');
+
     await customer.goto(`/account/orders/${paidId}`);
     await expect(customer.getByText(paidText)).toBeVisible();
     await customer.goto(`/account/orders/${cancelledId}`);
@@ -370,9 +438,10 @@ export async function checkRealApi({ browser, webUrl, apiUrl, admin, prepare, lo
     await checkHistory(boss, paidId, [...packed, 'Out for delivery', 'Delivered'], 'Paid');
     await checkHistory(boss, cancelledId, [...packed, 'Cancelled'], 'Nothing to pay');
     await checkStockIsBack(boss, apiUrl, cancelledId);
+    await checkReturnHistory(boss, apiUrl, paidId);
     await boss.goto('/dashboard/coupons');
     await expect(row(boss, coupon)).toContainText('Used 0 times');
-    log('ok  the audit log has both; the stock and the coupon use are back');
+    log('ok  the audit log has the orders and returns; stock and coupon use are back');
     await checkRole(boss, apiUrl, 'admin', [...CATALOG, ...ORDERS, ...ADMIN_ONLY]);
     log('ok  the admin opens every section, and no customer page');
   } catch (error) {
