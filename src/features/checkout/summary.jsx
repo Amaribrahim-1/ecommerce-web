@@ -108,7 +108,12 @@ export function Summary({
             <p className="font-semibold">
               {`The total changed from ${formatMoney(change.from)} to ${formatMoney(change.to)}.`}
             </p>
-            <p>A price, a delivery fee or your cart was updated. Nothing is ordered yet.</p>
+            <ul className="my-2 list-disc space-y-1 pl-5 [overflow-wrap:anywhere] tabular-nums">
+              {change.details.map((detail) => (
+                <li key={detail}>{detail}</li>
+              ))}
+            </ul>
+            <p>Nothing is ordered yet.</p>
           </div>
         )}
         {error && <ProblemText className="mt-4" title={error} />}

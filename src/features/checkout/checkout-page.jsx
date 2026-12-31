@@ -49,8 +49,10 @@ function Checkout({ cart, addresses }) {
     enabled: Boolean(address) && cart?.items.length > 0 && pendingChanges === 0,
   });
   const problem = readProblem(quote.error);
-  const total = quote.isPlaceholderData ? undefined : quote.data?.total;
-  const change = useTotalChange(`${address?._id} ${couponCode}`, total);
+  // Not the quote of the last address or coupon, shown while the new one loads.
+  const current = quote.isPlaceholderData ? undefined : quote.data;
+  const total = current?.total;
+  const change = useTotalChange(`${address?._id} ${couponCode}`, current);
 
   if (placeOrder.isSuccess) {
     return (

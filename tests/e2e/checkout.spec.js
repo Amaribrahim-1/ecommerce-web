@@ -69,16 +69,20 @@ test('a changed total is shown and needs a second yes', async ({ page }) => {
     page,
     (db, sku) => {
       db.products.flatMap(({ variants }) => variants).find((it) => it.sku === sku).price = 65000;
+      db.shippingZones.find((zone) => zone.governorates.includes('cairo')).fee = 7500;
     },
     COTTON_SHIRT,
   );
   await summary.getByRole('button', { name: 'Place order, EGP 1,290' }).click();
-  await expect(summary.getByRole('alert')).toContainText(
-    'The total changed from EGP 1,290 to EGP 1,350.',
-  );
+  const alert = summary.getByRole('alert');
+  await expect(alert).toContainText('The total changed from EGP 1,290 to EGP 1,375.');
+  await expect(alert.getByRole('listitem')).toHaveText([
+    'Small check cotton shirt, Blue, Size M: EGP 620 → EGP 650 each',
+    'Delivery: EGP 50 → EGP 75',
+  ]);
   await expect(page).toHaveURL('/checkout');
-  await summary.getByRole('button', { name: 'Accept and order, EGP 1,350' }).click();
-  await expect(page.getByText('You pay EGP 1,350 in cash')).toBeVisible();
+  await summary.getByRole('button', { name: 'Accept and order, EGP 1,375' }).click();
+  await expect(page.getByText('You pay EGP 1,375 in cash')).toBeVisible();
 });
 
 test('every coupon refusal has its own message and leaves the total alone', async ({ page }) => {
