@@ -10,7 +10,12 @@ import {
 import { stepsOf } from '@/features/manage-orders/actions';
 import { readFilters, searchProblem, toApiParams } from '@/features/manage-orders/filters';
 import { presets, readSalesRange } from '@/features/reports/ranges';
-import { chosenItems, returnRefusal, returnSchema } from '@/features/returns/return-form';
+import {
+  chosenItems,
+  returnableItems,
+  returnRefusal,
+  returnSchema,
+} from '@/features/returns/return-form';
 import { ApiError } from '@/lib/api-error';
 import { addDays, cairoDayOf } from '@/lib/format';
 
@@ -167,4 +172,18 @@ test('a return holds only the chosen items', () => {
   expect(refusal(409, 'The return window has closed')).toMatch(/time to return/);
   expect(refusal(409, 'Something new')).toBe('Something new');
   expect(refusal(500, '')).toBeNull();
+});
+
+test('units that were returned are not offered again, unless the return was refused', () => {
+  const items = [
+    { variantId: 'a', quantity: 3 },
+    { variantId: 'b', quantity: 1 },
+  ];
+  const request = (status, variantId) => ({ status, items: [{ variantId, quantity: 1 }] });
+  const left = returnableItems(items, [
+    request('received', 'a'),
+    request('rejected', 'a'),
+    request('requested', 'b'),
+  ]);
+  expect(left).toEqual([{ variantId: 'a', quantity: 2 }]);
 });

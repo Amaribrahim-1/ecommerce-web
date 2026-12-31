@@ -15,17 +15,15 @@ import { cancel, makeOrder, toCustomerOrder, toOrderSummary } from './order-data
 
 // The customer's order endpoints, as the backend has them (P5-T01, P5-T04 and
 // P5-T05). `store` holds what they need from the rest of the demo data
-// (checkout-handlers.js). The returns and the reports also run beside the real API
-// (real-api-parts.js), with a store that has only the parts marked with *.
+// (checkout-handlers.js).
 //
 // store:
-// - identify(info, roles) *: who is asking, or a 401 or 403;
+// - identify(info, roles): who is asking, or a 401 or 403;
 // - price(info, user, body): { quote, address };
 // - placed(info, user, order), cancelled(info, actor, order): stock and coupon;
-// - record(info, entry) *: one entry in the audit log;
-// - findOrder(info, id, user) *: one of the customer's own orders;
-// - allOrders(info, range), allProducts(info) *: what the reports read. The range
-//   may be ignored; the report filters again.
+// - record(info, entry): one entry in the audit log;
+// - findOrder(info, id, user): one of the customer's own orders;
+// - allOrders(info), allProducts(info): what the reports read.
 export const reasonText = z
   .string({ error: 'Reason is required' })
   .trim()

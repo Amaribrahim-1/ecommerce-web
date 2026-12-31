@@ -47,9 +47,9 @@ function QuantitiesField({ form, items }) {
   );
 }
 
-export function ReturnDialog({ order, onClose }) {
-  const requestReturn = useRequestReturn(order._id);
-  const { items } = order;
+// `items`: the lines that can still be returned, with the units left of each.
+export function ReturnDialog({ orderId, items, onClose }) {
+  const requestReturn = useRequestReturn(orderId);
   const form = useForm({
     resolver: zodResolver(returnSchema),
     // With one unit in the order there is nothing to choose.

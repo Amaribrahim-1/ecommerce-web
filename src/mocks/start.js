@@ -11,19 +11,10 @@ async function isApiRunning() {
   }
 }
 
-// Development only (see src/main.jsx). Returns what the demo API answers (see
-// demo-mode.js).
+// Development only (see src/main.jsx). Returns whether the demo API took over.
 export async function startDemoApi(setting = 'auto') {
-  if (setting === 'off') return null;
-  let mode = 'all';
-  let handlers;
-  if (setting === 'on' || !(await isApiRunning())) {
-    ({ handlers } = await import('./handlers'));
-  } else {
-    const { PARTS } = await import('./real-api-parts');
-    mode = Object.keys(PARTS);
-    handlers = Object.values(PARTS).flat();
-  }
+  if (setting === 'off' || (setting !== 'on' && (await isApiRunning()))) return false;
+  const { handlers } = await import('./handlers');
   await setupWorker(...handlers).start({ quiet: true, onUnhandledFrame: 'bypass' });
-  return mode;
+  return true;
 }

@@ -23,12 +23,9 @@ export const ACTION_LABELS = {
   'order.status_changed': 'Order moved on',
   'order.payment_status_changed': 'Payment changed',
   'return_request.status_changed': 'Return moved on',
+  'return_request.refund_status_changed': 'Refund changed',
 };
-
-// The filter refuses what the API does not know, and it does not have returns yet
-// (see docs/api-gaps.md).
-const isKnownToApi = (name) => !/^return/i.test(name);
-export const FILTER_ACTIONS = Object.keys(ACTION_LABELS).filter(isKnownToApi);
+export const FILTER_ACTIONS = Object.keys(ACTION_LABELS);
 
 export const ENTITY_LABELS = {
   Product: 'product',
@@ -39,7 +36,7 @@ export const ENTITY_LABELS = {
   Order: 'order',
   ReturnRequest: 'return',
 };
-export const FILTER_ENTITIES = Object.keys(ENTITY_LABELS).filter(isKnownToApi);
+export const FILTER_ENTITIES = Object.keys(ENTITY_LABELS);
 
 // Written by orders, so the stock form does not offer them.
 const ORDER_REASONS = {

@@ -29,22 +29,39 @@ test('a return, from the request to the refund', async ({ page, isMobile }) => {
   const request = row(page, 'Wrong color');
   await expect(request).toContainText('1 × Ribbed wool scarf, Grey, DKN-SCF-GREY');
   const question = page.getByRole('alertdialog');
-  for (const step of ['Approve', 'Items received', 'Confirm refund']) {
+  const take = async (step) => {
     await request.getByRole('button', { name: step }).click();
     await question.getByRole('button', { name: step }).click();
+  };
+  for (const step of ['Approve', 'Items received']) {
+    await take(step);
     await expect(question).toBeHidden();
   }
+  // No money goes back for an order whose cash nobody confirmed.
+  await take('Confirm refund');
+  await expect(question.getByRole('alert')).toContainText('cash of this order is not confirmed');
+  await question.getByRole('button', { name: 'Not yet' }).click();
+  await request.getByRole('link', { name: /Order ORD-/ }).click();
+  await page.getByRole('button', { name: 'Confirm cash' }).click();
+  await question.getByRole('button', { name: 'Confirm cash' }).click();
+  await expect(question).toBeHidden();
+  await page.goto('/dashboard/returns');
+  await take('Confirm refund');
+  await expect(question).toBeHidden();
   await expect(request).toContainText('Refunded');
   await expect(request.getByRole('button')).toHaveCount(0);
 
   // Someone else answers first.
   await row(page, 'Dina Samy').getByRole('button', { name: 'Refuse' }).click();
+  const refusal = page.getByRole('dialog');
+  await refusal.getByRole('button', { name: 'Refuse' }).click();
+  await expect(refusal.getByText('Reason cannot be empty')).toBeVisible();
+  await refusal.getByLabel('Reason').fill('The hole is from washing');
   await changeDemoData(page, (db) => {
     db.returnRequests.find(({ status }) => status === 'requested').status = 'approved';
   });
-  await question.getByRole('button', { name: 'Refuse' }).click();
-  await expect(question.getByRole('alert')).toContainText('Someone else has just changed');
-  await question.getByRole('button', { name: 'Not yet' }).click();
+  await refusal.getByRole('button', { name: 'Refuse' }).click();
+  await expect(page.getByText('Someone else has just changed this return')).toBeVisible();
   await expect(row(page, 'Dina Samy')).toContainText('Approved');
 
   await staffLogOut(page, isMobile);
@@ -54,15 +71,33 @@ test('a return, from the request to the refund', async ({ page, isMobile }) => {
   await expect(page.getByText('the money is returned')).toBeVisible();
 });
 
+test('a refused return says why, and the items can be asked for again', async ({
+  page,
+  isMobile,
+}) => {
+  await logIn(page, 'orders@demo.test');
+  await page.goto('/dashboard/returns?status=requested');
+  await row(page, 'Dina Samy').getByRole('button', { name: 'Refuse' }).click();
+  const refusal = page.getByRole('dialog');
+  await refusal.getByLabel('Reason').fill('The hole is from washing');
+  await refusal.getByRole('button', { name: 'Refuse' }).click();
+  await expect(page.getByText('The return is refused')).toBeVisible();
+
+  await staffLogOut(page, isMobile);
+  await fillLogin(page, 'dina@demo.test');
+  await expect(page).toHaveURL('/');
+  await page.goto('/account/orders?status=delivered');
+  await row(page, 'Ribbed wool scarf').getByRole('link').click();
+  await expect(page.getByText('Reason: The hole is from washing')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Return items' })).toBeVisible();
+});
+
 test('an old order cannot be returned', async ({ page }) => {
   await logIn(page, 'customer@demo.test');
   await page.goto('/account/orders?status=delivered');
   await row(page, 'Small check cotton shirt').getByRole('link').click();
-  await page.getByRole('button', { name: 'Return items' }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('What is wrong with them?').fill('Too small');
-  await dialog.getByRole('button', { name: 'Send request' }).click();
-  await expect(dialog.getByRole('alert').first()).toContainText('The time to return this order');
+  await expect(page.getByText('The time to return items of this order ended')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Return items' })).toHaveCount(0);
 });
 
 test('sales: the range is in the link, and only paid orders are money', async ({ page }) => {

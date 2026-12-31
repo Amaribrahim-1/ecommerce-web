@@ -1,20 +1,27 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Undo2Icon } from 'lucide-react';
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
-import { ConfirmDialog } from '@/components/shared/dialogs';
+import { z } from 'zod';
+import { ConfirmDialog, DialogActions, FormDialog } from '@/components/shared/dialogs';
+import { FormAlert, TextareaField } from '@/components/shared/form';
 import { PageHeader } from '@/components/shared/page';
 import { PagedList } from '@/components/shared/paged-list';
 import { EmptyState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
+import { FieldGroup } from '@/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { RefundBadge, ReturnStatusBadge } from '@/features/returns/return-badges';
 import { ReturnItems } from '@/features/returns/return-items';
 import { RETURN_LABELS } from '@/features/returns/status';
 import { errorMessage } from '@/lib/api-error';
 import { formatDateTime } from '@/lib/format';
+import { showApiError } from '@/lib/form-errors';
 import { readOption, readPage } from '@/lib/url-params';
 import { useUrlFilters } from '@/lib/use-url-filters';
+import { requiredText } from '@/lib/validation';
 import { useStaffReturns, useUpdateReturn } from './api';
 
 const readFilters = (params) => ({
@@ -31,14 +38,8 @@ const STEPS = {
     changes: { status: 'approved' },
     done: 'The return is approved',
   },
-  refuse: {
-    label: 'Refuse',
-    title: 'Refuse this return?',
-    text: 'The customer sees that it is refused, but not why, so call them first. You cannot undo it.',
-    changes: { status: 'rejected' },
-    done: 'The return is refused',
-    destructive: true,
-  },
+  // Asks for a reason, so it has a dialog of its own (RefuseDialog).
+  refuse: { label: 'Refuse', destructive: true },
   receive: {
     label: 'Items received',
     title: 'Are the items back in the store?',
@@ -65,6 +66,7 @@ function stepsOf({ status, refundStatus }) {
 function ReturnRow({ request, onStep }) {
   const { orderId, orderNumber, customer, items, reason, status, refundStatus, createdAt } =
     request;
+  const { rejectionReason } = request;
   const steps = stepsOf(request);
   return (
     <li className="space-y-2 p-5">
@@ -82,6 +84,11 @@ function ReturnRow({ request, onStep }) {
       </div>
       <ReturnItems items={items} showSku />
       <p className="text-sm [overflow-wrap:anywhere]">{`“${reason}”`}</p>
+      {rejectionReason && (
+        <p className="text-sm [overflow-wrap:anywhere] text-muted-foreground">
+          {`Refused because: ${rejectionReason}`}
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {steps.map((step) => (
           <Button
@@ -102,25 +109,81 @@ function ReturnRow({ request, onStep }) {
   );
 }
 
+const MOVED_ON = 'Someone else has just changed this return. The list shows where it is now.';
+
+// A 409 has no code: the sentence decides.
+function describeRefusal(error) {
+  if (error.status !== 409) return errorMessage(error);
+  if (/mark the order as paid/i.test(error.message)) {
+    return 'The cash of this order is not confirmed yet. Close this window, open the order and confirm the cash first.';
+  }
+  return 'Someone else has just changed this return. Close this window to see where it is now.';
+}
+
+const refuseSchema = z.object({ rejectionReason: requiredText('Reason', 500) });
+
+function RefuseDialog({ request, onClose }) {
+  const updateReturn = useUpdateReturn();
+  const form = useForm({
+    resolver: zodResolver(refuseSchema),
+    defaultValues: { rejectionReason: '' },
+  });
+
+  const onSubmit = form.handleSubmit(async ({ rejectionReason }) => {
+    const changes = { status: 'rejected', rejectionReason };
+    try {
+      await updateReturn.mutateAsync({ id: request._id, changes });
+      toast.success('The return is refused');
+      onClose();
+    } catch (error) {
+      if (error.status === 409) {
+        toast.error(MOVED_ON);
+        onClose();
+        return;
+      }
+      showApiError(error, { setError: form.setError, fields: ['rejectionReason'] });
+    }
+  });
+
+  return (
+    <FormDialog title="Refuse this return?" description="You cannot undo it." onClose={onClose}>
+      <form onSubmit={onSubmit} noValidate>
+        <FieldGroup>
+          <FormAlert form={form} />
+          <TextareaField
+            form={form}
+            name="rejectionReason"
+            label="Reason"
+            hint="The customer sees it on their order."
+            rows={3}
+          />
+          <DialogActions
+            pending={updateReturn.isPending}
+            submitLabel="Refuse"
+            cancelLabel="Not yet"
+            variant="destructive"
+            onCancel={onClose}
+          />
+        </FieldGroup>
+      </form>
+    </FormDialog>
+  );
+}
+
 function StepDialog({ step, request, onClose }) {
   const updateReturn = useUpdateReturn();
-  const { title, text, label, changes, done, destructive } = STEPS[step];
+  const { title, text, label, changes, done } = STEPS[step];
   return (
     <ConfirmDialog
       title={title}
       confirmLabel={label}
       cancelLabel="Not yet"
-      destructive={destructive}
       onConfirm={async () => {
         await updateReturn.mutateAsync({ id: request._id, changes });
         toast.success(done);
       }}
       onClose={onClose}
-      describeError={(error) =>
-        error.status === 409
-          ? 'Someone else has just changed this return. Close this window to see where it is now.'
-          : errorMessage(error)
-      }
+      describeError={describeRefusal}
     >
       <p>{text}</p>
     </ConfirmDialog>
@@ -192,7 +255,12 @@ export default function ReturnsPage() {
           )
         }
       />
-      {dialog && <StepDialog {...dialog} onClose={() => setDialog(null)} />}
+      {dialog?.step === 'refuse' && (
+        <RefuseDialog request={dialog.request} onClose={() => setDialog(null)} />
+      )}
+      {dialog && dialog.step !== 'refuse' && (
+        <StepDialog {...dialog} onClose={() => setDialog(null)} />
+      )}
     </>
   );
 }

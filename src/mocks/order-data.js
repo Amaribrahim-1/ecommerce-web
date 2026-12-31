@@ -86,8 +86,17 @@ export const toStaffOrderSummary = (order, { _id, name }) => ({
   governorate: order.shippingAddress.governorate,
 });
 
+const RETURN_WINDOW_DAYS = 14;
+
+// The last moment a return can be asked for. undefined before delivery.
+export function returnableUntil({ shipment }) {
+  if (!shipment?.deliveredAt) return undefined;
+  return new Date(Date.parse(shipment.deliveredAt) + RETURN_WINDOW_DAYS * DAY).toISOString();
+}
+
 export const toStaffOrder = (order, customer) => ({
   ...omit(order, 'userId', 'updatedAt'),
+  returnableUntil: returnableUntil(order),
   statusLabel: STATUS_LABELS[order.status],
   paymentStatusLabel: PAYMENT_LABELS[order.paymentStatus],
   statusHistory: order.statusHistory.map((entry) => ({
@@ -300,7 +309,7 @@ export function seedStaffWork(db) {
       ['approved', 7.5],
       ['received', 5],
     ]) {
-      finished.statusHistory.push({ status, at: at(days), by: null });
+      finished.statusHistory.push({ status, at: at(days), by: null, byRole: ORDER_OPERATOR });
     }
     Object.assign(finished, { status: 'received', refundStatus: 'refunded_manually' });
     db.returnRequests.push(finished);
@@ -331,7 +340,7 @@ export function makeReturn(order, { items, reason, createdAt = new Date().toISOS
     reason,
     status: 'requested',
     refundStatus: 'not_required',
-    statusHistory: [{ status: 'requested', at: createdAt, by: order.userId }],
+    statusHistory: [{ status: 'requested', at: createdAt, by: order.userId, byRole: 'customer' }],
     createdAt,
     updatedAt: createdAt,
   };

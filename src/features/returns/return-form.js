@@ -16,6 +16,21 @@ export const chosenItems = (items, quantities) =>
     .map(({ variantId }, index) => ({ variantId, quantity: quantities[index] }))
     .filter(({ quantity }) => quantity > 0);
 
+// What is still left to return on each line of the order. A refused request frees
+// its units: the items stayed with the customer. The API checks this again.
+export function returnableItems(items, requests) {
+  const taken = new Map();
+  for (const request of requests) {
+    if (request.status === 'rejected') continue;
+    for (const { variantId, quantity } of request.items) {
+      taken.set(variantId, (taken.get(variantId) ?? 0) + quantity);
+    }
+  }
+  return items
+    .map((item) => ({ ...item, quantity: item.quantity - (taken.get(item.variantId) ?? 0) }))
+    .filter(({ quantity }) => quantity > 0);
+}
+
 // The API sentence decides what went wrong: a 409 has no code (docs/api-gaps.md).
 export function returnRefusal({ status, message }) {
   if (status !== 409) return null;

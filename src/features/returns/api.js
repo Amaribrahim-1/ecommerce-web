@@ -2,15 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUserKey } from '@/features/auth/api';
 import { api } from '@/lib/api-client';
 
-// The customer's requests for one order. The API lists all of them together, so
-// this reads the newest 100 and picks.
+// The customer's requests for one order. 100 is the most that one page holds, far
+// more than one order can have.
 export function useOrderReturns(orderId) {
+  const params = { orderId, limit: 100 };
   return useQuery({
-    queryKey: useUserKey('returns'),
+    queryKey: [...useUserKey('returns'), orderId],
     queryFn: async ({ signal }) =>
-      (await api.get('/users/me/return-requests', { signal, params: { limit: 100 } }))
-        .returnRequests,
-    select: (requests) => requests.filter((request) => request.orderId === orderId),
+      (await api.get('/users/me/return-requests', { signal, params })).returnRequests,
     staleTime: 0,
   });
 }

@@ -97,41 +97,26 @@ function limit(route) {
 
 // One request at a time on one copy of the data, saved only when it succeeds.
 let queue = Promise.resolve();
-const handleWith =
-  ({ load, save }) =>
-  (method, path, resolve, { limited = false } = {}) => {
-    const run = async (info) => {
-      try {
-        if (limited) limit(path);
-        const db = await load();
-        const response = await resolve({ ...info, db });
-        save(db);
-        return response;
-      } catch (error) {
-        if (!(error instanceof Failure)) throw error;
-        const { status, message, details } = error;
-        return HttpResponse.json(
-          { status: 'fail', message, ...(details && { details }) },
-          { status },
-        );
-      }
-    };
-    return http[method](API_URL + path, (info) => {
-      const result = queue.then(() => run(info));
-      queue = result.catch(() => {});
-      return result;
-    });
+export function handle(method, path, resolve, { limited = false } = {}) {
+  const run = async (info) => {
+    try {
+      if (limited) limit(path);
+      const db = await loadDb();
+      const response = await resolve({ ...info, db });
+      saveDb(db);
+      return response;
+    } catch (error) {
+      if (!(error instanceof Failure)) throw error;
+      const { status, message, details } = error;
+      return HttpResponse.json(
+        { status: 'fail', message, ...(details && { details }) },
+        { status },
+      );
+    }
   };
-
-export const handle = handleWith({ load: loadDb, save: saveDb });
-
-// The returns that stand beside the real API (see real-api-parts.js) are kept
-// apart from the demo data. The key is from the time when orders were in it too.
-const LOCAL_RETURNS = 'dukkan.local-orders';
-export const handleLocal = handleWith({
-  load: () => {
-    const { returnRequests = [] } = JSON.parse(localStorage.getItem(LOCAL_RETURNS)) ?? {};
-    return { returnRequests };
-  },
-  save: (db) => localStorage.setItem(LOCAL_RETURNS, JSON.stringify(db)),
-});
+  return http[method](API_URL + path, (info) => {
+    const result = queue.then(() => run(info));
+    queue = result.catch(() => {});
+    return result;
+  });
+}

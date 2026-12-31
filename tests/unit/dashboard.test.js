@@ -259,7 +259,9 @@ describe('audit log', () => {
     const read = (search) => readFilters(new URLSearchParams(search));
     expect(read('?action=order.status_changed').action).toBe('order.status_changed');
     expect(read(`?entityType=Order&entityId=${id(1)}`).entityType).toBe('Order');
-    expect(read('?action=return_request.status_changed').action).toBe('');
+    expect(read('?action=return_request.refund_status_changed').action).toBe(
+      'return_request.refund_status_changed',
+    );
     expect(read('?action=hack&actorId=1&from=2026-13-40&page=0&entityId=x')).toEqual({
       action: '',
       actorId: '',

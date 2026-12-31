@@ -1,6 +1,5 @@
 import { FlaskConicalIcon } from 'lucide-react';
-import { useLocation } from 'react-router';
-import { DEMO_PASSWORD, hasDemo, isDemo } from './demo-mode';
+import { DEMO_PASSWORD, isDemo } from './demo-mode';
 
 // Development only: every use is behind import.meta.env.DEV, so none of this
 // is in a production build.
@@ -11,22 +10,15 @@ const accounts = [
   ['Order operator', 'orders@demo.test'],
 ];
 
-// With the real API, only these pages show anything made up.
-const LOCAL_RETURNS =
-  'The API does not have returns yet, so a return that you ask for or answer stays in this browser.';
-const PAGES = [['returns', /^\/(account\/orders\/|dashboard\/returns)/, LOCAL_RETURNS]];
-
 export function DemoBanner() {
-  const { pathname } = useLocation();
-  const [, , partText] = PAGES.find(([part, path]) => hasDemo(part) && path.test(pathname)) ?? [];
-  if (!isDemo() && !partText) return null;
+  if (!isDemo()) return null;
   return (
     <aside
       aria-label="Demo"
       className="flex items-center justify-center gap-2 bg-saffron px-4 py-1.5 text-center text-sm font-medium text-foreground"
     >
       <FlaskConicalIcon className="size-4 shrink-0" aria-hidden="true" />
-      {isDemo() ? 'Demo data: the API is not running. Start it, then reload.' : partText}
+      Demo data: the API is not running. Start it, then reload.
     </aside>
   );
 }

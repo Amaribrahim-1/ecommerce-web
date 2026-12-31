@@ -6,17 +6,17 @@ import { queryClient } from '@/lib/query-client';
 import { getSession, initSession, onSessionChange } from '@/lib/session';
 import './index.css';
 
-let demoMode = null;
+let demo = false;
 if (import.meta.env.DEV) {
   const [{ startDemoApi }, { setDemoMode }] = await Promise.all([
     import('@/mocks/start'),
     import('@/mocks/demo-mode'),
   ]);
-  demoMode = await startDemoApi(import.meta.env.VITE_DEMO);
-  setDemoMode(demoMode);
+  demo = await startDemoApi(import.meta.env.VITE_DEMO);
+  setDemoMode(demo);
 }
 
-initSession({ demo: demoMode === 'all' });
+initSession({ demo });
 // Before React hears about the change, so no private data outlives the session.
 onSessionChange(() => {
   if (!getSession()) queryClient.removeQueries({ queryKey: ['user'] });
