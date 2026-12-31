@@ -4,31 +4,26 @@ import { api } from '@/lib/api-client';
 import { ROLE_LABELS, ROLES } from '@/lib/roles';
 
 const PAGE_SIZE = 20;
-const STAFF_ROLES = Object.values(ROLES).filter((role) => role !== ROLES.CUSTOMER);
 
 async function readUsers(signal, params) {
   const { data, meta } = await api.getPage('/admin/users', { signal, params });
   return { users: data.users, ...meta };
 }
 
-// The API filters by one role, and without a role customers come too. So "all
-// staff" is one request per staff role, 100 of each, which a store never has.
-async function readStaff(signal, email) {
-  const pages = await Promise.all(
-    STAFF_ROLES.map((role) => readUsers(signal, { role, email, limit: 100 })),
-  );
-  const users = pages.flatMap((page) => page.users).sort((a, b) => a.name.localeCompare(b.name));
-  return { users, total: users.length, totalPages: 1 };
+// No role chosen: every staff account, and no customers.
+export function useUsers({ role, email, page }) {
+  const params = { ...(role ? { role } : { staff: 'true' }), email, page, limit: PAGE_SIZE };
+  return useAdminQuery(['users', params], ({ signal }) => readUsers(signal, params), {
+    placeholderData: keepPreviousData,
+  });
 }
 
-export function useUsers({ role, email, page }) {
-  return useAdminQuery(
-    ['users', { role, email, page: role ? page : 1 }],
-    ({ signal }) =>
-      role ? readUsers(signal, { role, email, page, limit: PAGE_SIZE }) : readStaff(signal, email),
-    { placeholderData: keepPreviousData },
+// For choosing one of them. 100 is more than a store has.
+export const useAllStaff = () =>
+  useAdminQuery(
+    ['users', 'all-staff'],
+    async ({ signal }) => (await readUsers(signal, { staff: 'true', limit: 100 })).users,
   );
-}
 
 export const useAddStaff = () => useAdminMutation((values) => api.post('/admin/users', values));
 

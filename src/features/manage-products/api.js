@@ -10,8 +10,9 @@ const readPage = async (signal, params) => {
   return { products: data.products, ...meta };
 };
 
-export function useStaffProducts({ category, visibility, page }) {
+export function useStaffProducts({ q, category, visibility, page }) {
   const params = {
+    q,
     page,
     limit: PAGE_SIZE,
     categoryId: category,
@@ -27,28 +28,6 @@ export function useStaffProduct(id) {
     ['products', 'detail', id],
     async ({ signal }) =>
       (await api.get(`/admin/products/${encodeURIComponent(id)}`, { signal })).product,
-  );
-}
-
-// Every product, read page by page. The API has no list of hidden categories and
-// no way to look up one variant, but each product carries both. Stops after
-// 2,000 products; `isComplete` says whether that was all of them.
-const MAX_PAGES = 20;
-
-export function useWholeCatalog(options) {
-  return useAdminQuery(
-    ['products', 'all'],
-    async ({ signal }) => {
-      const products = [];
-      let totalPages = 1;
-      for (let page = 1; page <= Math.min(totalPages, MAX_PAGES); page += 1) {
-        const result = await readPage(signal, { page, limit: 100 });
-        products.push(...result.products);
-        totalPages = result.totalPages;
-      }
-      return { products, isComplete: totalPages <= MAX_PAGES };
-    },
-    options,
   );
 }
 

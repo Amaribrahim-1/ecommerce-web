@@ -38,9 +38,8 @@ test('a return, from the request to the refund', async ({ page, isMobile }) => {
     await expect(question).toBeHidden();
   }
   // No money goes back for an order whose cash nobody confirmed.
-  await take('Confirm refund');
-  await expect(question.getByRole('alert')).toContainText('cash of this order is not confirmed');
-  await question.getByRole('button', { name: 'Not yet' }).click();
+  await expect(request).toContainText('confirm its cash');
+  await expect(request.getByRole('button', { name: 'Confirm refund' })).toHaveCount(0);
   await request.getByRole('link', { name: /Order ORD-/ }).click();
   await page.getByRole('button', { name: 'Confirm cash' }).click();
   await question.getByRole('button', { name: 'Confirm cash' }).click();

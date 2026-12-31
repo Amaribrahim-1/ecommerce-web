@@ -7,9 +7,10 @@ import { Button } from '@/components/ui/button';
 import { AddressForm } from '@/features/account/address-form';
 import { AddressText } from '@/features/account/address-text';
 import { MAX_ADDRESSES } from '@/features/account/schemas';
+import { useDeliveryGovernorates } from '@/features/shipping/api';
 import { ProblemText, Section } from './section';
 
-function AddressOption({ address, checked, onChoose }) {
+function AddressOption({ address, checked, isCovered, onChoose }) {
   return (
     <label className="flex cursor-pointer gap-3 rounded-lg border p-4 hover:bg-muted has-checked:border-primary has-checked:bg-secondary has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
       <input
@@ -25,6 +26,9 @@ function AddressOption({ address, checked, onChoose }) {
           {address.isDefault && <Badge className="bg-saffron text-foreground">Default</Badge>}
         </span>
         <AddressText address={address} />
+        {!isCovered && (
+          <span className="mt-1 block font-medium text-destructive">No delivery here yet</span>
+        )}
       </span>
     </label>
   );
@@ -33,6 +37,9 @@ function AddressOption({ address, checked, onChoose }) {
 export function AddressSection({ addresses, selectedId, onSelect, problem, user }) {
   const [adding, setAdding] = useState(false);
   const isFull = addresses.length >= MAX_ADDRESSES;
+  const { data: delivery } = useDeliveryGovernorates();
+  const isCovered = ({ governorate }) =>
+    !delivery || delivery.some((item) => item.governorate === governorate);
 
   return (
     <Section title="Where should we deliver?">
@@ -48,6 +55,7 @@ export function AddressSection({ addresses, selectedId, onSelect, problem, user 
               key={address._id}
               address={address}
               checked={address._id === selectedId}
+              isCovered={isCovered(address)}
               onChoose={() => onSelect(address._id)}
             />
           ))}

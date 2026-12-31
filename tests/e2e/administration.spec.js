@@ -167,9 +167,9 @@ test('the audit log shows a change, filters it and keeps the filter in the link'
   await expect(entry.getByText('Karim Fouad')).toBeVisible();
   await expect(entry.getByText('EGP 850')).toBeVisible();
   await expect(entry.getByText('EGP 900')).toBeVisible();
-  await expect(entry.getByText(/Half-frame sunglasses/)).toBeVisible();
+  await expect(entry.getByText('DKN-HLF-BLACK', { exact: true })).toBeVisible();
 
-  await page.getByRole('link', { name: /Remove filter: Only Half-frame/ }).click();
+  await page.getByRole('link', { name: 'Remove filter: Only DKN-HLF-BLACK' }).click();
   await expect(page.getByText('33 entries')).toBeVisible();
   await page.getByLabel('What happened').selectOption('Role changed');
   await page.getByLabel('Who did it').selectOption('Karim Fouad');

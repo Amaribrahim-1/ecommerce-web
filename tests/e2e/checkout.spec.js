@@ -131,6 +131,9 @@ test('a place without delivery, and an address added on the way', async ({ page 
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Name this address').fill(label);
     await dialog.getByLabel('Governorate').selectOption(governorate);
+    await expect(dialog.getByLabel('Governorate')).toHaveAccessibleDescription(
+      governorate === 'aswan' ? /do not deliver there yet/ : /Delivery there costs EGP/,
+    );
     await dialog.getByLabel('City or area').fill('Centre');
     await dialog.getByLabel('Street').fill('Station Street');
     await dialog.getByLabel('Building').fill('3');
@@ -139,6 +142,9 @@ test('a place without delivery, and an address added on the way', async ({ page 
   };
   await add('Family house', 'aswan');
   await expect(page.getByText('We do not deliver to Aswan yet.')).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Family house/ })).toHaveAccessibleName(
+    /No delivery here yet/,
+  );
   await expect(page.getByRole('button', { name: /Place order/ })).toHaveCount(0);
   await add('Flat', 'alexandria');
   await expect(page.getByRole('radio', { name: /Flat/ })).toBeChecked();

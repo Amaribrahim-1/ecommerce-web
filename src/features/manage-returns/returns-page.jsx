@@ -56,10 +56,17 @@ const STEPS = {
   },
 };
 
-function stepsOf({ status, refundStatus }) {
+// No money goes back for an order whose cash nobody confirmed.
+const waitsForCash = ({ refundStatus, orderPaymentStatus }) =>
+  refundStatus === 'pending' && orderPaymentStatus !== 'paid';
+
+function stepsOf(request) {
+  const { status, refundStatus } = request;
   if (status === 'requested') return ['approve', 'refuse'];
   if (status === 'approved') return ['receive'];
-  if (status === 'received' && refundStatus === 'pending') return ['refund'];
+  if (status === 'received' && refundStatus === 'pending' && !waitsForCash(request)) {
+    return ['refund'];
+  }
   return [];
 }
 
@@ -89,6 +96,11 @@ function ReturnRow({ request, onStep }) {
           {`Refused because: ${rejectionReason}`}
         </p>
       )}
+      {waitsForCash(request) && (
+        <p className="text-sm font-medium">
+          Open the order and confirm its cash. Then you can confirm the refund here.
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {steps.map((step) => (
           <Button
@@ -111,14 +123,10 @@ function ReturnRow({ request, onStep }) {
 
 const MOVED_ON = 'Someone else has just changed this return. The list shows where it is now.';
 
-// A 409 has no code: the sentence decides.
-function describeRefusal(error) {
-  if (error.status !== 409) return errorMessage(error);
-  if (/mark the order as paid/i.test(error.message)) {
-    return 'The cash of this order is not confirmed yet. Close this window, open the order and confirm the cash first.';
-  }
-  return 'Someone else has just changed this return. Close this window to see where it is now.';
-}
+const describeRefusal = (error) =>
+  error.status === 409
+    ? 'Someone else has just changed this return. Close this window to see where it is now.'
+    : errorMessage(error);
 
 const refuseSchema = z.object({ rejectionReason: requiredText('Reason', 500) });
 

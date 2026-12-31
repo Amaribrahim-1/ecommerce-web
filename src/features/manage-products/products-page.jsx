@@ -1,13 +1,14 @@
-import { PlusIcon, ShirtIcon } from 'lucide-react';
+import { PlusIcon, SearchIcon, ShirtIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { PageHeader } from '@/components/shared/page';
 import { Pagination } from '@/components/shared/pagination';
 import { Rows, RowsSkeleton } from '@/components/shared/rows';
 import { EmptyState, ErrorState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { useCategories } from '@/features/catalog/api';
 import { ProductImage } from '@/features/catalog/product-image';
+import { useStaffCategories } from '@/features/manage-categories/api';
 import { readId, readOption, readPage } from '@/lib/url-params';
 import { useUrlFilters } from '@/lib/use-url-filters';
 import { useStaffProducts } from './api';
@@ -17,6 +18,7 @@ import { StatusBadge } from './status-badge';
 const VISIBILITY = { active: 'Not hidden', hidden: 'Hidden by staff' };
 
 const readFilters = (params) => ({
+  q: (params.get('q') ?? '').trim().slice(0, 100),
   category: readId(params, 'category'),
   visibility: readOption(params, 'visibility', Object.keys(VISIBILITY)),
   page: readPage(params),
@@ -59,14 +61,16 @@ function ProductRow({ product }) {
 export default function ProductsPage() {
   const { filters, change, linkTo } = useUrlFilters('/dashboard/products', readFilters);
   const { data, error, refetch, isPlaceholderData } = useStaffProducts(filters);
-  const { data: categories } = useCategories();
-  const isFiltered = Boolean(filters.category || filters.visibility);
+  const { data: categories } = useStaffCategories();
+  const isFiltered = Boolean(filters.q || filters.category || filters.visibility);
 
-  // The category list has active ones only; a link can point to a hidden one.
+  // While the categories load, or when a link points to a deleted one.
   const isUnlisted = filters.category && !categories?.some(({ _id }) => _id === filters.category);
-  const unlistedName =
-    data?.products.find(({ category }) => category?._id === filters.category)?.category.name ??
-    'Hidden category';
+
+  const onSearch = (event) => {
+    event.preventDefault();
+    change({ q: new FormData(event.currentTarget).get('q').trim() });
+  };
 
   const addButton = (
     <Button asChild>
@@ -83,6 +87,26 @@ export default function ProductsPage() {
       </PageHeader>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
+        {/* The key fills the input again when the back button changes the search. */}
+        <form
+          key={filters.q}
+          role="search"
+          onSubmit={onSearch}
+          className="flex w-full gap-2 sm:w-80"
+        >
+          <Input
+            type="search"
+            name="q"
+            aria-label="Title or SKU"
+            placeholder="Title or SKU"
+            autoComplete="off"
+            maxLength={100}
+            defaultValue={filters.q}
+          />
+          <Button type="submit" variant="outline" className="h-11">
+            <SearchIcon /> Search
+          </Button>
+        </form>
         <NativeSelect
           aria-label="Category"
           className="w-full sm:w-52"
@@ -91,11 +115,11 @@ export default function ProductsPage() {
         >
           <NativeSelectOption value="">All categories</NativeSelectOption>
           {isUnlisted && (
-            <NativeSelectOption value={filters.category}>{unlistedName}</NativeSelectOption>
+            <NativeSelectOption value={filters.category}>One category</NativeSelectOption>
           )}
-          {categories?.map(({ _id, name }) => (
+          {categories?.map(({ _id, name, isActive }) => (
             <NativeSelectOption key={_id} value={_id}>
-              {name}
+              {isActive ? name : `${name} (hidden)`}
             </NativeSelectOption>
           ))}
         </NativeSelect>
@@ -157,7 +181,7 @@ export default function ProductsPage() {
               </Button>
             }
           >
-            Choose another category, or look at hidden and visible products together.
+            Try other words or a part of the SKU, or remove a filter.
           </EmptyState>
         ) : (
           <EmptyState icon={ShirtIcon} title="No products yet" action={addButton}>

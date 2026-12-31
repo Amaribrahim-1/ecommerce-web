@@ -22,7 +22,7 @@ const conflicts = [
   [
     /\bname\b/i,
     'name',
-    'There is already a category with this name. If you do not see it in the list, it is hidden.',
+    'There is already a category with this name. It may be one of the hidden ones.',
   ],
 ];
 

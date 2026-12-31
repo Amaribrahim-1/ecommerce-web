@@ -5,9 +5,9 @@ import { loadDb, saveDb } from './db';
 
 // An expected error of the demo API, answered in the shape of the real one.
 export class Failure extends Error {
-  constructor(status, message, details) {
+  constructor(status, message, details, headers) {
     super(message);
-    Object.assign(this, { status, details });
+    Object.assign(this, { status, details, headers });
   }
 }
 
@@ -87,12 +87,16 @@ export function authenticate(request, db, { roles } = {}) {
 
 // 10 requests per 15 minutes per auth route, like the backend's defaults.
 const hits = new Map();
+const WINDOW = 15 * 60 * 1000;
 function limit(route) {
   const now = Date.now();
-  const recent = (hits.get(route) ?? []).filter((time) => now - time < 15 * 60 * 1000);
+  const recent = (hits.get(route) ?? []).filter((time) => now - time < WINDOW);
   recent.push(now);
   hits.set(route, recent);
-  if (recent.length > 10) throw new Failure(429, 'Too many requests. Please try again later.');
+  if (recent.length <= 10) return;
+  const wait = String(Math.ceil((recent[0] + WINDOW - now) / 1000));
+  const message = 'Too many requests. Please try again later.';
+  throw new Failure(429, message, undefined, { 'Retry-After': wait });
 }
 
 // One request at a time on one copy of the data, saved only when it succeeds.
@@ -107,10 +111,10 @@ export function handle(method, path, resolve, { limited = false } = {}) {
       return response;
     } catch (error) {
       if (!(error instanceof Failure)) throw error;
-      const { status, message, details } = error;
+      const { status, message, details, headers } = error;
       return HttpResponse.json(
         { status: 'fail', message, ...(details && { details }) },
-        { status },
+        { status, headers },
       );
     }
   };

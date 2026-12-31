@@ -27,6 +27,11 @@ test('lines with a problem say why, stay out of the subtotal and can be fixed', 
   await expect(problems).toBeHidden();
   await expect(page.locator('#main')).toBeFocused();
   await expect(summary.getByText('Subtotal, 3 items')).toBeVisible();
+
+  // Back to the product, with the size and color of the line.
+  await good.getByRole('link', { name: 'Small check cotton shirt' }).click();
+  await expect(page).toHaveURL('/products/small-check-cotton-shirt?size=m&color=blue');
+  await expect(page.getByText('in your cart')).toBeVisible();
 });
 
 test('change the quantity, remove, undo and empty', async ({ page }) => {

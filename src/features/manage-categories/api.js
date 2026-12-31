@@ -1,6 +1,19 @@
-import { useAdminMutation } from '@/features/dashboard/api';
-import { useWholeCatalog } from '@/features/manage-products/api';
+import { useAdminMutation, useAdminQuery } from '@/features/dashboard/api';
 import { api } from '@/lib/api-client';
+
+// Every category, hidden ones too, each with its productCount.
+export const useStaffCategories = () =>
+  useAdminQuery(['categories'], async ({ signal }) => {
+    const categories = [];
+    let totalPages = 1;
+    for (let page = 1; page <= totalPages; page += 1) {
+      const params = { page, limit: 100 };
+      const { data, meta } = await api.getPage('/admin/categories', { signal, params });
+      categories.push(...data.categories);
+      totalPages = meta.totalPages;
+    }
+    return categories;
+  });
 
 export const useSaveCategory = () =>
   useAdminMutation(({ id, values }) =>
@@ -9,26 +22,3 @@ export const useSaveCategory = () =>
 
 export const useDeleteCategory = () =>
   useAdminMutation((id) => api.delete(`/admin/categories/${id}`));
-
-// The API lists active categories only. A hidden one is still written in each of
-// its products, so that is where the hidden ones are found. One without products
-// cannot be found at all (docs/api-gaps.md), so the page never makes such one.
-export function readCategoryFacts({ products, isComplete }) {
-  const counts = new Map();
-  const hidden = new Map();
-  for (const { category } of products) {
-    if (!category) continue;
-    counts.set(category._id, (counts.get(category._id) ?? 0) + 1);
-    if (!category.isActive) hidden.set(category._id, category);
-  }
-  return {
-    // undefined when some products were not read: "0" would be a guess.
-    countOf: (id) => counts.get(id) ?? (isComplete ? 0 : undefined),
-    hidden: [...hidden.values()].sort((a, b) => a.name.localeCompare(b.name)),
-  };
-}
-
-export function useCategoryFacts() {
-  const { data, error, refetch } = useWholeCatalog();
-  return { facts: data && readCategoryFacts(data), error, refetch };
-}

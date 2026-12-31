@@ -8,16 +8,15 @@ import { RowActions, Rows, RowsSkeleton } from '@/components/shared/rows';
 import { EmptyState, ErrorState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { useCategories } from '@/features/catalog/api';
 import { errorMessage } from '@/lib/api-error';
-import { useCategoryFacts, useDeleteCategory, useSaveCategory } from './api';
+import { useDeleteCategory, useSaveCategory, useStaffCategories } from './api';
 import { CategoryForm } from './category-form';
 
 const productsLabel = (count) => `${count} ${count === 1 ? 'product' : 'products'}`;
 const productsOf = ({ _id }) => `/dashboard/products?category=${_id}`;
 
-function CategoryRow({ category, count, children }) {
-  const { name, description, slug } = category;
+function CategoryRow({ category, children }) {
+  const { name, description, slug, productCount } = category;
   return (
     <li className="flex flex-col gap-3 p-5 md:flex-row md:items-center md:justify-between md:gap-6">
       <div className="min-w-0 [overflow-wrap:anywhere]">
@@ -28,7 +27,7 @@ function CategoryRow({ category, count, children }) {
             to={productsOf(category)}
             className="font-medium text-primary underline-offset-4 hover:underline"
           >
-            {count === undefined ? 'See products' : productsLabel(count)}
+            {productsLabel(productCount)}
             <span className="sr-only">{` in ${name}`}</span>
           </Link>
           <span>{`Link name: ${slug}`}</span>
@@ -62,55 +61,36 @@ function ShowButton({ category }) {
   );
 }
 
-function HideDialog({ category, count, onDelete, onClose }) {
+function HideDialog({ category, onClose }) {
   const saveCategory = useSaveCategory();
-  const title = `Hide "${category.name}"?`;
-
-  // Nothing would point to it any more, so nobody could ever show it again.
-  if (count === 0) {
-    return (
-      <ConfirmDialog
-        title={`"${category.name}" has no products to hide`}
-        cancelLabel="Close"
-        extraAction={
-          <Button variant="destructive" onClick={onDelete}>
-            Delete it instead
-          </Button>
-        }
-        onClose={onClose}
-      >
-        <p>
-          The dashboard finds hidden categories through their products, so an empty one would be
-          lost. Add a product first, or delete the category and make it again later.
-        </p>
-      </ConfirmDialog>
-    );
-  }
+  const { _id, name, productCount } = category;
 
   return (
     <ConfirmDialog
-      title={title}
+      title={`Hide "${name}"?`}
       confirmLabel="Hide category"
       onConfirm={async () => {
-        await saveCategory.mutateAsync({ id: category._id, values: { isActive: false } });
-        toast.success(`${category.name} is hidden`);
+        await saveCategory.mutateAsync({ id: _id, values: { isActive: false } });
+        toast.success(`${name} is hidden`);
       }}
       onClose={onClose}
     >
       <p>
-        {count === undefined
-          ? 'Customers will not see it or any of its products.'
-          : `Customers will not see it, or the ${productsLabel(count)} in it.`}{' '}
+        {productCount === 0
+          ? 'Customers will not see it.'
+          : `Customers will not see it, or the ${productsLabel(productCount)} in it.`}{' '}
         Nothing is deleted, and you can show it again from this page.
       </p>
     </ConfirmDialog>
   );
 }
 
-function DeleteDialog({ category, count, onHide, onClose }) {
+function DeleteDialog({ category, onHide, onClose }) {
   const deleteCategory = useDeleteCategory();
+  const { productCount } = category;
+  const canHide = category.isActive;
 
-  if (count > 0) {
+  if (productCount > 0) {
     return (
       <ConfirmDialog
         title={`"${category.name}" cannot be deleted yet`}
@@ -120,14 +100,14 @@ function DeleteDialog({ category, count, onHide, onClose }) {
             <Button asChild variant="outline">
               <Link to={productsOf(category)}>See its products</Link>
             </Button>
-            {onHide && <Button onClick={onHide}>Hide it instead</Button>}
+            {canHide && <Button onClick={onHide}>Hide it instead</Button>}
           </>
         }
         onClose={onClose}
       >
         <p>
-          {`It still has ${productsLabel(count)}. Move them to another category or delete them first.`}
-          {onHide && ' If you only want it out of the store, hide it.'}
+          {`It still has ${productsLabel(productCount)}. Move them to another category or delete them first.`}
+          {canHide && ' If you only want it out of the store, hide it.'}
         </p>
       </ConfirmDialog>
     );
@@ -155,22 +135,23 @@ function DeleteDialog({ category, count, onHide, onClose }) {
 }
 
 export default function CategoriesPage() {
-  // Five minutes old is fine for a menu, not for the page that edits it.
-  const { data: categories, error, refetch } = useCategories({ staleTime: 0 });
-  const { facts, error: factsError, refetch: refetchFacts } = useCategoryFacts();
+  const { data: categories, error, refetch } = useStaffCategories();
   // null, or { type: 'add' | 'edit' | 'hide' | 'delete', category }
   const [dialog, setDialog] = useState(null);
   const close = () => setDialog(null);
   const open = (type, category) => () => setDialog({ type, category });
+  // As it is now: the list is read again after a refusal, with new counts.
+  const chosen = categories?.find(({ _id }) => _id === dialog?.category?._id) ?? dialog?.category;
 
-  const countOf = ({ _id }) => facts?.countOf(_id);
+  const shown = categories?.filter(({ isActive }) => isActive) ?? [];
+  const hidden = categories?.filter(({ isActive }) => !isActive) ?? [];
   const addButton = (
     <Button onClick={open('add')}>
       <PlusIcon /> Add category
     </Button>
   );
-  const editButtons = (category) => (
-    <>
+  const row = (category) => (
+    <CategoryRow key={category._id} category={category}>
       <Button
         variant="ghost"
         size="sm"
@@ -179,15 +160,18 @@ export default function CategoriesPage() {
       >
         <PencilIcon /> Edit
       </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={open('hide', category)}
-        disabled={!facts}
-        aria-label={`Hide ${category.name}`}
-      >
-        <EyeOffIcon /> Hide
-      </Button>
+      {category.isActive ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={open('hide', category)}
+          aria-label={`Hide ${category.name}`}
+        >
+          <EyeOffIcon /> Hide
+        </Button>
+      ) : (
+        <ShowButton category={category} />
+      )}
       <Button
         variant="ghost"
         size="sm"
@@ -196,7 +180,7 @@ export default function CategoriesPage() {
       >
         <Trash2Icon /> Delete
       </Button>
-    </>
+    </CategoryRow>
   );
 
   return (
@@ -212,22 +196,16 @@ export default function CategoriesPage() {
           Add the first one. A product needs a category before it can be sold.
         </EmptyState>
       )}
-      {categories?.length > 0 && (
+      {shown.length > 0 && (
         <section aria-labelledby="shown-title">
           <h2 id="shown-title" className="sr-only">
             In the store
           </h2>
-          <Rows>
-            {categories.map((category) => (
-              <CategoryRow key={category._id} category={category} count={countOf(category)}>
-                {editButtons(category)}
-              </CategoryRow>
-            ))}
-          </Rows>
+          <Rows>{shown.map(row)}</Rows>
         </section>
       )}
 
-      {facts?.hidden.length > 0 && (
+      {hidden.length > 0 && (
         <section aria-labelledby="hidden-title" className="mt-10">
           <h2 id="hidden-title" className="font-heading text-lg font-semibold">
             Hidden from the store
@@ -235,22 +213,8 @@ export default function CategoriesPage() {
           <p className="mb-3 text-sm text-muted-foreground">
             Customers do not see these, or the products in them.
           </p>
-          <Rows>
-            {facts.hidden.map((category) => (
-              <CategoryRow key={category._id} category={category} count={countOf(category)}>
-                <ShowButton category={category} />
-              </CategoryRow>
-            ))}
-          </Rows>
+          <Rows>{hidden.map(row)}</Rows>
         </section>
-      )}
-      {!facts && factsError && (
-        <p role="alert" className="mt-6 text-sm text-muted-foreground">
-          The number of products and the hidden categories did not load.{' '}
-          <Button variant="link" className="h-auto p-0" onClick={() => refetchFacts()}>
-            Try again
-          </Button>
-        </p>
       )}
 
       {(dialog?.type === 'add' || dialog?.type === 'edit') && (
@@ -273,21 +237,9 @@ export default function CategoriesPage() {
           />
         </FormDialog>
       )}
-      {dialog?.type === 'hide' && (
-        <HideDialog
-          category={dialog.category}
-          count={countOf(dialog.category)}
-          onDelete={open('delete', dialog.category)}
-          onClose={close}
-        />
-      )}
+      {dialog?.type === 'hide' && <HideDialog category={chosen} onClose={close} />}
       {dialog?.type === 'delete' && (
-        <DeleteDialog
-          category={dialog.category}
-          count={countOf(dialog.category)}
-          onHide={open('hide', dialog.category)}
-          onClose={close}
-        />
+        <DeleteDialog category={chosen} onHide={open('hide', chosen)} onClose={close} />
       )}
     </>
   );

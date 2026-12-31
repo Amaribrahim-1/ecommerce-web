@@ -111,6 +111,7 @@ const updateProductSchema = z
   .refine(...somethingToUpdate);
 const listProductsSchema = z.object({
   ...pagination,
+  q: text('q', 100).min(1, { error: 'q cannot be empty' }).optional(),
   isActive: z
     .enum(['true', 'false'], { error: 'isActive must be true or false' })
     .transform((value) => value === 'true')
@@ -203,6 +204,18 @@ const handleStaff = (method, path, resolve) =>
   });
 
 export const catalogAdminHandlers = [
+  handleStaff('get', '/categories', ({ request, db }) => {
+    const query = readQuery(request, z.object(pagination));
+    const sorted = db.categories
+      .map((category) => ({
+        ...category,
+        productCount: db.products.filter(({ categoryId }) => categoryId === category._id).length,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const { items, meta } = pageOf(sorted, query);
+    return ok({ categories: items }, { meta });
+  }),
+
   handleStaff('post', '/categories', async ({ request, db }) => {
     const fields = await readBody(request, createCategorySchema);
     ensureUnusedName(db, fields.name);
@@ -233,8 +246,13 @@ export const catalogAdminHandlers = [
   }),
 
   handleStaff('get', '/products', ({ request, db }) => {
-    const { isActive: wanted, categoryId, ...query } = readQuery(request, listProductsSchema);
+    const { q, isActive: wanted, categoryId, ...query } = readQuery(request, listProductsSchema);
+    const text = q?.toLowerCase();
+    const matches = ({ title, variants }) =>
+      title.toLowerCase().includes(text) ||
+      variants.some(({ sku }) => sku.toLowerCase().includes(text));
     const found = newestFirst(db.products)
+      .filter((product) => !text || matches(product))
       .filter((product) => wanted === undefined || product.isActive === wanted)
       .filter((product) => !categoryId || product.categoryId === categoryId);
     const { items, meta } = pageOf(found, query);

@@ -256,6 +256,18 @@ test('product list: filters in the URL, pages and nothing found', async ({ page 
   await page.goBack();
   await expect(row(page, 'Canvas beach tote')).toBeVisible();
 
+  // A part of a SKU, or of a title; the search is in the link.
+  await page.goto('/dashboard/products');
+  const search = page.getByLabel('Title or SKU');
+  await search.fill('hlf-bl');
+  await search.press('Enter');
+  await expect(page).toHaveURL('/dashboard/products?q=hlf-bl');
+  await expect(row(page, 'Half-frame sunglasses')).toBeVisible();
+  await expect(page.getByText('1 product', { exact: true })).toBeVisible();
+  await search.fill('nothing like this');
+  await search.press('Enter');
+  await expect(page.getByText('Nothing matches these filters')).toBeVisible();
+
   await page.goto('/dashboard/products?page=99&visibility=all&category=x');
   await expect(page.getByText('There is no such page')).toBeVisible();
   await page.goto('/dashboard/products/000000000000000000000000');
@@ -271,7 +283,7 @@ test('categories: add, rename, hide, show and delete', async ({ page }) => {
   await page.getByRole('button', { name: 'Add category' }).click();
   await dialog.getByLabel('Name').fill('winter scarves');
   await dialog.getByRole('button', { name: 'Add category' }).click();
-  await expect(dialog.getByLabel('Name')).toHaveAccessibleDescription(/it is hidden/);
+  await expect(dialog.getByLabel('Name')).toHaveAccessibleDescription(/one of the hidden/);
   await dialog.getByLabel('Name').fill('Hats');
   await dialog.getByRole('button', { name: 'Add category' }).click();
   await expect(row(page, 'Link name: hats').getByText('0 products')).toBeVisible();
@@ -281,9 +293,11 @@ test('categories: add, rename, hide, show and delete', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Save changes' }).click();
   await expect(row(page, 'Link name: hats').getByText('Hats and caps').first()).toBeVisible();
 
-  // Hiding an empty one would lose it, because only products point to it.
+  // An empty one can be hidden too, and found again.
   await page.getByRole('button', { name: 'Hide Hats and caps' }).click();
-  await question.getByRole('button', { name: 'Delete it instead' }).click();
+  await question.getByRole('button', { name: 'Hide category' }).click();
+  await page.getByRole('button', { name: 'Show Hats and caps' }).click();
+  await page.getByRole('button', { name: 'Delete Hats and caps' }).click();
   await question.getByRole('button', { name: 'Delete category' }).click();
   await expect(row(page, 'Link name: hats')).toHaveCount(0);
 

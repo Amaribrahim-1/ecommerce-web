@@ -40,6 +40,13 @@ const findAddress = (user, id) => {
 // stands in while the real API is not running.
 export const handlers = [
   handle('get', '/health', () => ok(null)),
+  handle('get', '/delivery-governorates', ({ db }) => {
+    const governorates = db.shippingZones
+      .filter(({ isActive }) => isActive)
+      .flatMap(({ governorates: codes, fee }) => codes.map((governorate) => ({ governorate, fee })))
+      .sort((a, b) => a.governorate.localeCompare(b.governorate));
+    return ok({ governorates });
+  }),
   ...catalogHandlers,
   ...cartHandlers,
   ...checkoutHandlers,

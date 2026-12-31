@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import {
   FormAlert,
   SelectField,
@@ -9,7 +9,9 @@ import {
 } from '@/components/shared/form';
 import { Button } from '@/components/ui/button';
 import { NativeSelectOption } from '@/components/ui/native-select';
+import { useDeliveryGovernorates } from '@/features/shipping/api';
 import { showApiError } from '@/lib/form-errors';
+import { formatMoney } from '@/lib/format';
 import { GOVERNORATES } from '@/lib/governorates';
 import { useSaveAddress } from './api';
 import { addressSchema } from './schemas';
@@ -28,6 +30,18 @@ function toRequest(values, isEdit) {
   return body;
 }
 
+// What the store says about the chosen governorate. Nothing until it knows.
+function useDeliveryNote(control) {
+  const code = useWatch({ control, name: 'governorate' });
+  const { data } = useDeliveryGovernorates();
+  if (!code || !data) return undefined;
+  const found = data.find(({ governorate }) => governorate === code);
+  if (!found) return 'We do not deliver there yet. You can still save the address.';
+  return found.fee === 0
+    ? 'Delivery there is free.'
+    : `Delivery there costs ${formatMoney(found.fee)}.`;
+}
+
 export function AddressForm({ address, user, onSaved, onCancel }) {
   const saveAddress = useSaveAddress();
   const form = useForm({
@@ -40,6 +54,8 @@ export function AddressForm({ address, user, onSaved, onCancel }) {
       ]),
     ),
   });
+
+  const deliveryNote = useDeliveryNote(form.control);
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -74,7 +90,7 @@ export function AddressForm({ address, user, onSaved, onCancel }) {
         inputMode="numeric"
         autoComplete="tel-national"
       />
-      <SelectField form={form} name="governorate" label="Governorate">
+      <SelectField form={form} name="governorate" label="Governorate" hint={deliveryNote}>
         <NativeSelectOption value="" disabled>
           Choose one
         </NativeSelectOption>

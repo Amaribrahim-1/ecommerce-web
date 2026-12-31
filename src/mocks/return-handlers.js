@@ -58,10 +58,14 @@ const updateSchema = z
     path: ['rejectionReason'],
   });
 
-// A request as the API gives it. Only the staff see who did each step.
-function toAnswer(request, { forStaff = false } = {}) {
+// A request as the API gives it. Only the staff see who did each step, and whether
+// the order is paid: for them, `orders` are the orders to look that up in.
+function toAnswer(request, { orders } = {}) {
+  const forStaff = Boolean(orders);
+  const order = orders?.find(({ _id }) => _id === request.orderId);
   return {
     ...omit(request, 'userId', ...(forStaff ? [] : ['customer'])),
+    ...(forStaff && { orderPaymentStatus: order?.paymentStatus ?? null }),
     statusLabel: returnStatusLabel(request.status),
     refundStatusLabel: refundLabel(request.refundStatus),
     statusHistory: request.statusHistory.map((entry) => ({
@@ -201,7 +205,7 @@ export function returnHandlers(handle, store) {
         (item) => !status || item.status === status,
       );
       const { items, meta } = pageOf(found, query);
-      const returnRequests = items.map((item) => toAnswer(item, { forStaff: true }));
+      const returnRequests = items.map((item) => toAnswer(item, info.db));
       return ok({ returnRequests }, { meta });
     }),
 
@@ -213,7 +217,7 @@ export function returnHandlers(handle, store) {
       if (!request) throw new Failure(404, 'Return request not found');
       if (changes.status) move(info, actor, request, changes);
       else confirmRefund(info, actor, request);
-      return ok({ returnRequest: toAnswer(request, { forStaff: true }) });
+      return ok({ returnRequest: toAnswer(request, info.db) });
     }),
   ];
 }

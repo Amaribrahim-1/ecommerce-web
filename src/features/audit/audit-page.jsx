@@ -8,9 +8,10 @@ import { EmptyState, ErrorState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { useAllStaff } from '@/features/staff/api';
 import { formatDateTime } from '@/lib/format';
 import { useUrlFilters } from '@/lib/use-url-filters';
-import { useAuditLogs, useNames } from './api';
+import { useAuditLogs } from './api';
 import { actionLabel, actorOf, describeEntry, FILTER_ACTIONS, subjectOf } from './describe';
 import { readFilters } from './filters';
 
@@ -52,9 +53,9 @@ function Change({ label, from, to, difference }) {
   );
 }
 
-function EntryRow({ entry, names }) {
-  const { title, subject, changes, difference, reason, note } = describeEntry(entry, names);
-  const actor = actorOf(entry, names);
+function EntryRow({ entry }) {
+  const { title, subject, changes, difference, reason, note } = describeEntry(entry);
+  const actor = actorOf(entry);
   return (
     <li className="grid gap-x-8 gap-y-2 p-5 text-sm md:grid-cols-[13rem_minmax(0,1fr)]">
       <div>
@@ -87,7 +88,8 @@ function EntryRow({ entry, names }) {
   );
 }
 
-function Filters({ filters, staff, onChange }) {
+// actorName: of the chosen account, for one that is not staff now.
+function Filters({ filters, staff, actorName, onChange }) {
   const isUnknownActor = filters.actorId && !staff.some(({ _id }) => _id === filters.actorId);
   return (
     <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -120,7 +122,7 @@ function Filters({ filters, staff, onChange }) {
           <NativeSelectOption value="">Anyone</NativeSelectOption>
           {isUnknownActor && (
             <NativeSelectOption value={filters.actorId}>
-              {`Account …${filters.actorId.slice(-6)}`}
+              {actorName ?? `Account …${filters.actorId.slice(-6)}`}
             </NativeSelectOption>
           )}
           {staff.map(({ _id, name }) => (
@@ -138,23 +140,21 @@ function Filters({ filters, staff, onChange }) {
 export default function AuditPage() {
   const { filters, change, linkTo } = useUrlFilters('/dashboard/audit-log', readFilters);
   const { data, error, refetch, isPlaceholderData } = useAuditLogs(filters);
-  const { names, staff } = useNames([
-    filters.entityType,
-    ...(data?.entries.map(({ entityType }) => entityType) ?? []),
-  ]);
+  const { data: staff = [] } = useAllStaff();
 
   const isFiltered = Object.entries(filters).some(([name, value]) => name !== 'page' && value);
 
-  // The name can be gone from every list, but its entries may still have it.
+  // A deleted item has no name, but one of its entries may still carry it.
+  const own = data?.entries.filter(({ entityId }) => entityId === filters.entityId) ?? [];
   const subject =
     filters.entityId &&
-    (names.get(filters.entityId) ??
-      subjectOf(
-        data?.entries.find(
-          ({ before, after }) => (after ?? before)?.sku || (after ?? before)?.name,
-        ) ?? filters,
-        names,
-      ));
+    subjectOf(
+      own.find(
+        ({ entityName, before, after }) =>
+          entityName ?? (after ?? before)?.sku ?? (after ?? before)?.name,
+      ) ?? filters,
+    );
+  const actorName = data?.entries.find(({ actorId }) => actorId === filters.actorId)?.actorName;
 
   return (
     <>
@@ -162,7 +162,7 @@ export default function AuditPage() {
         Changes to products, prices, stock, orders, delivery fees, coupons and roles. Nobody can
         edit or delete it.
       </PageHeader>
-      <Filters filters={filters} staff={staff} onChange={change} />
+      <Filters filters={filters} staff={staff} actorName={actorName} onChange={change} />
       <div className="mb-4 flex min-h-9 flex-wrap items-center gap-3">
         <p role="status" className="text-sm text-muted-foreground">
           {data && `${data.total} ${data.total === 1 ? 'entry' : 'entries'}`}
@@ -190,7 +190,7 @@ export default function AuditPage() {
         <div aria-busy={isPlaceholderData} className={isPlaceholderData ? 'opacity-60' : undefined}>
           <Rows>
             {data.entries.map((entry) => (
-              <EntryRow key={entry._id} entry={entry} names={names} />
+              <EntryRow key={entry._id} entry={entry} />
             ))}
           </Rows>
           <Pagination

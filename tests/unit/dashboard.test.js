@@ -1,7 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { describeEntry, actorOf } from '@/features/audit/describe';
 import { readFilters, toApiParams } from '@/features/audit/filters';
-import { readCategoryFacts } from '@/features/manage-categories/api';
 import { priceRange, storeStatus } from '@/features/manage-products/product-facts';
 import {
   detailsChanges,
@@ -14,7 +13,7 @@ import {
 import { newProductSchema, stockSchema } from '@/features/manage-products/schemas';
 import { stockChange } from '@/features/manage-products/stock-reasons';
 import { takenBy, takenGovernorate, uncovered } from '@/features/shipping/coverage';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, errorMessage } from '@/lib/api-error';
 import { showApiError } from '@/lib/form-errors';
 import { withDay } from '@/lib/day-range';
 import { cairoDay, parsePounds, toPounds } from '@/lib/format';
@@ -162,18 +161,6 @@ describe('products', () => {
   });
 });
 
-test('hidden categories are found through their products', () => {
-  const hats = { _id: 'c1', name: 'Hats', isActive: true };
-  const scarves = { _id: 'c2', name: 'Scarves', isActive: false };
-  const products = [{ category: hats }, { category: scarves }, { category: hats }, {}];
-  const facts = readCategoryFacts({ products, isComplete: true });
-  expect(facts.hidden).toEqual([scarves]);
-  expect(facts.countOf('c1')).toBe(2);
-  expect(facts.countOf('c9')).toBe(0);
-  // Some products were not read, so nobody knows.
-  expect(readCategoryFacts({ products, isComplete: false }).countOf('c9')).toBeUndefined();
-});
-
 test('a governorate belongs to one active zone', () => {
   const zones = [
     { _id: 'z1', isActive: true, governorates: ['cairo', 'giza'] },
@@ -188,59 +175,52 @@ test('a governorate belongs to one active zone', () => {
 });
 
 describe('audit log', () => {
-  const names = new Map([
-    [id(1), 'Karim Fouad'],
-    [id(2), 'Wool hat, Red (A-1)'],
-  ]);
   const entry = {
     actorId: id(1),
+    actorName: 'Karim Fouad',
     actorRole: 'admin',
+    entityName: 'A-1',
     entityType: 'Variant',
     entityId: id(2),
     createdAt: '2026-02-01T10:00:00Z',
   };
 
   test('entries read as sentences', () => {
-    const described = describeEntry(
-      {
-        ...entry,
-        action: 'variant.stock_adjusted',
-        before: { stock: 5 },
-        after: { stock: 3 },
-        reason: 'damaged',
-        meta: { change: -2 },
-      },
-      names,
-    );
+    const described = describeEntry({
+      ...entry,
+      action: 'variant.stock_adjusted',
+      before: { stock: 5 },
+      after: { stock: 3 },
+      reason: 'damaged',
+      meta: { change: -2 },
+    });
     expect(described).toEqual({
       title: 'Stock changed',
-      subject: 'Wool hat, Red (A-1)',
+      subject: 'A-1',
       changes: [{ label: 'Stock', from: '5 units', to: '3 units' }],
       difference: '-2',
       reason: 'Units are damaged',
       note: null,
     });
-    expect(actorOf(entry, names)).toEqual({ name: 'Karim Fouad', role: 'Admin' });
+    expect(actorOf(entry)).toEqual({ name: 'Karim Fouad', role: 'Admin' });
   });
 
   test('a deleted item, a new action and a strange value are still shown', () => {
-    const described = describeEntry(
-      {
-        ...entry,
-        action: 'order.refunded',
-        entityType: 'Order',
-        entityId: id(9),
-        after: { governorates: 5, extra: { a: 1 } },
-      },
-      new Map(),
-    );
+    const gone = { ...entry, actorName: null, entityName: null };
+    const described = describeEntry({
+      ...gone,
+      action: 'order.refunded',
+      entityType: 'Order',
+      entityId: id(9),
+      after: { governorates: 5, extra: { a: 1 } },
+    });
     expect(described.title).toBe('Order refunded');
     expect(described.subject).toBe('order …999999');
     expect(described.changes.map(({ to }) => to)).toEqual(['5', '{"a":1}']);
-    expect(actorOf(entry, new Map()).name).toBe('Account …111111');
+    expect(actorOf(gone).name).toBe('Account …111111');
 
-    const zone = { ...entry, action: 'shipping_zone.deleted', before: { name: 'Delta', fee: 0 } };
-    expect(describeEntry(zone, new Map())).toMatchObject({
+    const zone = { ...gone, action: 'shipping_zone.deleted', before: { name: 'Delta', fee: 0 } };
+    expect(describeEntry(zone)).toMatchObject({
       subject: 'Delta',
       changes: [{ label: 'Delivery fee', from: 'Free', to: null }],
     });
@@ -248,7 +228,7 @@ describe('audit log', () => {
 
   test('a coupon value is a percentage or an amount', () => {
     const value = (after) =>
-      describeEntry({ ...entry, action: 'coupon.created', after }, names).changes.find(
+      describeEntry({ ...entry, action: 'coupon.created', after }).changes.find(
         ({ label }) => label === 'Value',
       ).to;
     expect(value({ type: 'percent', value: 10 })).toBe('10%');
@@ -287,6 +267,13 @@ describe('audit log', () => {
     });
     expect(withDay(filters, 'to', '')).toEqual({ from: '2026-02-01', to: '' });
   });
+});
+
+test('a rate limit says how long to wait, when the API says so', () => {
+  const message = (retryAfter) => errorMessage(new ApiError({ status: 429, retryAfter }));
+  expect(message(61)).toContain('wait 2 minutes');
+  expect(message(5)).toContain('wait 1 minute,');
+  expect(message(undefined)).toContain('wait 15 minutes');
 });
 
 test('a conflict goes to the input its sentence is about', () => {

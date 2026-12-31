@@ -38,6 +38,8 @@ export function readCart(db, userId) {
     return {
       variantId,
       title: product?.title ?? null,
+      slug: product?.slug ?? null,
+      image: product?.images?.[0],
       sku: variant?.sku ?? null,
       size: variant?.size ?? null,
       color: variant?.color ?? null,

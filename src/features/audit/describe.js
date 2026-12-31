@@ -115,26 +115,26 @@ function changesOf(entry) {
     }));
 }
 
-// `names` maps an id to the name it has now. A deleted document is not in it,
-// but the entry of its own creation or deletion still carries its name.
-export function subjectOf({ entityType, entityId, before, after }, names) {
-  const known = names.get(entityId);
-  if (known) return known;
+// The API names the item as it is now. A deleted one has no name any more, but the
+// entry of its own creation or deletion still carries it.
+export function subjectOf({ entityType, entityId, entityName, before, after }) {
   const own = after ?? before ?? {};
-  const name = own.title ?? own.name ?? own.sku ?? own.code;
-  return name ?? `${ENTITY_LABELS[entityType] ?? entityType} ${shortId(entityId)}`;
+  const name = entityName ?? own.title ?? own.name ?? own.sku ?? own.code;
+  if (!name) return `${ENTITY_LABELS[entityType] ?? entityType} ${shortId(entityId)}`;
+  // A return goes by the number of its order.
+  return entityType === 'ReturnRequest' ? `Return for ${name}` : name;
 }
 
-export const actorOf = ({ actorId, actorRole }, names) => ({
-  name: names.get(actorId) ?? `Account ${shortId(actorId)}`,
+export const actorOf = ({ actorId, actorName, actorRole }) => ({
+  name: actorName ?? `Account ${shortId(actorId)}`,
   role: ROLE_LABELS[actorRole] ?? actorRole,
 });
 
-export function describeEntry(entry, names) {
+export function describeEntry(entry) {
   const change = entry.meta?.change;
   return {
     title: actionLabel(entry.action),
-    subject: subjectOf(entry, names),
+    subject: subjectOf(entry),
     changes: changesOf(entry),
     difference: Number.isInteger(change) ? `${change > 0 ? '+' : ''}${change}` : null,
     reason: entry.reason ? reasonLabel(entry.reason) : null,

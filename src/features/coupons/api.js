@@ -14,15 +14,6 @@ export function useCoupons({ status, page }) {
   );
 }
 
-// The newest 100, for the audit log, which has only their ids.
-export const useCouponNames = (options) =>
-  useAdminQuery(
-    ['coupons', 'names'],
-    async ({ signal }) =>
-      (await api.get('/admin/coupons', { signal, params: { limit: 100 } })).coupons,
-    options,
-  );
-
 export const useSaveCoupon = () =>
   useAdminMutation(({ id, body }) =>
     id ? api.patch(`/admin/coupons/${id}`, body) : api.post('/admin/coupons', body),

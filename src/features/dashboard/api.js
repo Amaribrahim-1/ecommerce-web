@@ -21,7 +21,7 @@ export function useRefreshAdminData() {
   const adminKey = useUserKey('admin');
   return (options) =>
     Promise.all(
-      [adminKey, ['products'], ['categories']].map((queryKey) =>
+      [adminKey, ['products'], ['categories'], ['delivery-governorates']].map((queryKey) =>
         queryClient.invalidateQueries({ queryKey, ...options }),
       ),
     );

@@ -42,6 +42,7 @@ async function request(method, path, { body, params, signal, anonymous = false }
     status: response.ok ? 502 : response.status,
     message: payload?.message ?? '',
     details: payload?.details,
+    retryAfter: Number(response.headers.get('Retry-After')) || undefined,
   });
 
   // Only if this is still the current token: a slow request sent before a

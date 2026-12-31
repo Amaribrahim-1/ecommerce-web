@@ -52,6 +52,7 @@ const createStaffSchema = z.object({
 const listUsersSchema = z.object({
   ...pagination,
   role: role.optional(),
+  staff: z.literal('true', { error: 'staff can only be true' }).optional(),
   email: z.string().trim().toLowerCase().min(1).max(254).optional(),
 });
 
@@ -71,8 +72,18 @@ const AUDIT_ACTIONS = [
   'coupon.changed',
   'order.status_changed',
   'order.payment_status_changed',
+  'return_request.status_changed',
+  'return_request.refund_status_changed',
 ];
-const AUDIT_ENTITY_TYPES = ['User', 'Product', 'Variant', 'ShippingZone', 'Coupon', 'Order'];
+const AUDIT_ENTITY_TYPES = [
+  'User',
+  'Product',
+  'Variant',
+  'ShippingZone',
+  'Coupon',
+  'Order',
+  'ReturnRequest',
+];
 const listAuditSchema = z
   .object({
     ...pagination,
@@ -120,6 +131,23 @@ function changeableUser(db, actor, id, field, value) {
     );
   }
   return user;
+}
+
+// Where each kind of item is, and the field that names it.
+const NAMED = {
+  User: [(db) => db.users, 'name'],
+  Product: [(db) => db.products, 'title'],
+  Variant: [(db) => db.products.flatMap(({ variants }) => variants), 'sku'],
+  ShippingZone: [(db) => db.shippingZones, 'name'],
+  Coupon: [(db) => db.coupons, 'code'],
+  Order: [(db) => db.orders, 'orderNumber'],
+  ReturnRequest: [(db) => db.returnRequests, 'orderNumber'],
+};
+
+// null: the item no longer exists.
+function nameOf(db, type, id) {
+  const [itemsOf, field] = NAMED[type];
+  return itemsOf(db).find(({ _id }) => _id === id)?.[field] ?? null;
 }
 
 const handleAdmin = (method, path, resolve) =>
@@ -189,9 +217,15 @@ export const adminHandlers = [
   }),
 
   handleAdmin('get', '/users', ({ request, db }) => {
-    const { role: wanted, email, ...query } = readQuery(request, listUsersSchema);
+    const { role: wanted, staff, email, ...query } = readQuery(request, listUsersSchema);
+    if (wanted && staff) {
+      const message = 'Send role or staff, not both';
+      const details = [{ location: 'query', path: 'staff', message }];
+      throw new Failure(400, 'Invalid request data.', details);
+    }
     const found = newestFirst(db.users)
       .filter((user) => !wanted || user.role === wanted)
+      .filter((user) => !staff || user.role !== ROLES.CUSTOMER)
       .filter((user) => !email || user.email.includes(email));
     const { items, meta } = pageOf(found, query);
     return ok({ users: items.map((user) => omit(publicUser(user), 'addresses')) }, { meta });
@@ -262,6 +296,11 @@ export const adminHandlers = [
         (!to || Date.parse(entry.createdAt) <= Date.parse(to)),
     );
     const { items, meta } = pageOf(found, query);
-    return ok({ auditLogs: items }, { meta });
+    const auditLogs = items.map((entry) => ({
+      ...entry,
+      actorName: nameOf(db, 'User', entry.actorId),
+      entityName: nameOf(db, entry.entityType, entry.entityId),
+    }));
+    return ok({ auditLogs }, { meta });
   }),
 ];

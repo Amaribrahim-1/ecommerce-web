@@ -1,18 +1,23 @@
 import { Trash2Icon, TriangleAlertIcon } from 'lucide-react';
+import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Spinner } from '@/components/ui/spinner';
+import { ProductImage } from '@/features/catalog/product-image';
 import { variantLabel } from '@/features/catalog/variants';
 import { errorMessage } from '@/lib/api-error';
 import { formatMoney } from '@/lib/format';
+import { toQuery } from '@/lib/url-params';
 import { useSetQuantity } from './api';
 import { describeIssue, lineName } from './line-texts';
 
 const MAX_QUANTITY = 10; // CART_ITEM_QUANTITY_MAX in the backend.
 
 export function CartLine({ line, onRemove }) {
-  const { variantId, title, unitPrice, quantity, lineTotal } = line;
+  const { variantId, title, slug, image, size, color, unitPrice, quantity, lineTotal } = line;
+  // Back to the product, with this size and color chosen. null: it was deleted.
+  const productPath = slug && `/products/${slug}${toQuery({ size, color })}`;
   const setQuantity = useSetQuantity();
   const problem = describeIssue(line);
   const name = lineName(line);
@@ -32,9 +37,24 @@ export function CartLine({ line, onRemove }) {
 
   return (
     <li className="py-5 first:pt-0 last:pb-0">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h3 className="font-medium [overflow-wrap:anywhere]">{title ?? 'Removed product'}</h3>
+      <div className="flex items-start gap-4">
+        {/* The title is the link for keyboards and screen readers. */}
+        <ProductImage
+          src={image}
+          alt=""
+          loading="lazy"
+          className="w-16 shrink-0 rounded-lg sm:w-20"
+        />
+        <div className="min-w-0 flex-1">
+          <h3 className="font-medium [overflow-wrap:anywhere]">
+            {productPath ? (
+              <Link to={productPath} className="underline-offset-4 hover:underline">
+                {title}
+              </Link>
+            ) : (
+              (title ?? 'Removed product')
+            )}
+          </h3>
           <p className="text-sm text-muted-foreground">{variantLabel(line)}</p>
           {unitPrice !== null && (
             <p className="text-sm text-muted-foreground tabular-nums">
