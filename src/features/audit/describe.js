@@ -38,10 +38,11 @@ export const ENTITY_LABELS = {
 };
 export const FILTER_ENTITIES = Object.keys(ENTITY_LABELS);
 
-// Written by orders, so the stock form does not offer them.
+// Written by orders and returns, so the stock form does not offer them.
 const ORDER_REASONS = {
   order_placed: 'Sold in an order',
   order_cancelled: 'The order was cancelled',
+  return_received: 'Came back in a return',
 };
 const reasonLabel = (reason) => STOCK_REASONS[reason]?.label ?? ORDER_REASONS[reason] ?? reason;
 
@@ -77,6 +78,7 @@ const readers = {
   expiresAt: ['Ends', formatDateTime],
   paymentStatus: ['Payment', (status) => PAYMENT_LABELS[status] ?? status],
   refundStatus: ['Refund', refundLabel],
+  refundAmount: ['Amount', formatMoney],
 };
 
 // Ids and names that the subject line already shows.

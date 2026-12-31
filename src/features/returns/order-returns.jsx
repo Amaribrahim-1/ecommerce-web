@@ -9,12 +9,13 @@ import { ReturnStatusBadge } from './return-badges';
 import { ReturnDialog } from './return-dialog';
 import { ReturnItems } from './return-items';
 import { returnableItems } from './return-form';
-import { isOpen, returnText } from './status';
+import { isOpen, refundAmountText, returnText } from './status';
 
 // No date: the order was not delivered through the dashboard, so the API decides.
 const isTooLate = (until) => Boolean(until) && Date.now() > Date.parse(until);
 
 function Request({ request }) {
+  const refund = refundAmountText(request);
   return (
     <li className="space-y-1 py-4 first:pt-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -25,6 +26,7 @@ function Request({ request }) {
       </div>
       <ReturnItems items={request.items} />
       <p className="text-sm">{returnText(request)}</p>
+      {refund && <p className="text-sm font-medium tabular-nums">{refund}</p>}
       {request.rejectionReason && (
         <p className="text-sm [overflow-wrap:anywhere]">{`Reason: ${request.rejectionReason}`}</p>
       )}

@@ -21,7 +21,8 @@ const lowStockSchema = z.object({
   threshold: z.coerce.number().int().min(0).max(10_000).default(5),
 });
 
-const sum = (orders, field) => orders.reduce((total, order) => total + order[field], 0);
+// A request made before refunds had an amount has none to add.
+const sum = (rows, field) => rows.reduce((total, row) => total + (row[field] ?? 0), 0);
 
 export const salesHandlers = (handle, store) => [
   handle('get', '/admin/reports/sales', async (info) => {
@@ -35,12 +36,21 @@ export const salesHandlers = (handle, store) => [
       ({ status, paymentStatus }) => status === 'delivered' && paymentStatus === 'paid',
     );
     const withCoupon = orders.filter(({ status, coupon }) => coupon && status !== 'cancelled');
-    const revenue = sum(paid, 'total');
+    // Money given back for returns of these orders, taken off what was collected.
+    const inRange = new Set(orders.map(({ _id }) => _id));
+    const refunded = sum(
+      info.db.returnRequests.filter(
+        (it) => it.refundStatus === 'refunded_manually' && inRange.has(it.orderId),
+      ),
+      'refundAmount',
+    );
+    const revenue = sum(paid, 'total') - refunded;
     return ok({
       report: {
         from,
         to,
         revenue,
+        refunded,
         paidOrders: paid.length,
         averageOrderValue: paid.length > 0 ? Math.round(revenue / paid.length) : 0,
         ordersByStatus: Object.fromEntries(

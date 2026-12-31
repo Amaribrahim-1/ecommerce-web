@@ -311,7 +311,11 @@ export function seedStaffWork(db) {
     ]) {
       finished.statusHistory.push({ status, at: at(days), by: null, byRole: ORDER_OPERATOR });
     }
-    Object.assign(finished, { status: 'received', refundStatus: 'refunded_manually' });
+    Object.assign(finished, {
+      status: 'received',
+      refundStatus: 'refunded_manually',
+      restocked: true,
+    });
     db.returnRequests.push(finished);
   }
   if (dina[1]) {
@@ -327,6 +331,12 @@ export function seedStaffWork(db) {
 
 // `items` has ids and quantities; the rest is copied from the order.
 export function makeReturn(order, { items, reason, createdAt = new Date().toISOString() }) {
+  // The price of the items less their share of the discount, without delivery.
+  const value = items.reduce(
+    (sum, { variantId, quantity }) =>
+      sum + order.items.find((it) => it.variantId === variantId).unitPrice * quantity,
+    0,
+  );
   return {
     _id: newId(),
     orderId: order._id,
@@ -338,6 +348,7 @@ export function makeReturn(order, { items, reason, createdAt = new Date().toISOS
       return { variantId, sku, title, size, color, quantity };
     }),
     reason,
+    refundAmount: Math.floor((value * (order.subtotal - order.discount)) / order.subtotal),
     status: 'requested',
     refundStatus: 'not_required',
     statusHistory: [{ status: 'requested', at: createdAt, by: order.userId, byRole: 'customer' }],

@@ -15,8 +15,8 @@ import {
 import { makeReturn, returnableUntil } from './order-data';
 import { reasonText } from './order-handlers';
 
-// Follows the backend's returns module (P7-T04). Nothing here touches the order,
-// its payment or the stock.
+// Follows the backend's returns module (P7-T04). Nothing here touches the order or
+// its payment; received items go back into stock unless staff say otherwise.
 const NEXT = { requested: ['approved', 'rejected'], approved: ['received'] };
 
 const createSchema = z.object({
@@ -47,6 +47,7 @@ const updateSchema = z
       .min(1, { error: 'Rejection reason cannot be empty' })
       .max(500, { error: 'Rejection reason must be at most 500 characters long' })
       .optional(),
+    restock: z.boolean({ error: 'restock must be true or false' }).optional(),
     refundStatus: z.literal('refunded_manually').optional(),
   })
   .refine(({ status, refundStatus }) => !status !== !refundStatus, {
@@ -56,6 +57,10 @@ const updateSchema = z
   .refine(({ status, rejectionReason }) => (status === 'rejected') === Boolean(rejectionReason), {
     error: 'A rejection reason is required to reject a request, and only then',
     path: ['rejectionReason'],
+  })
+  .refine(({ status, restock }) => status === 'received' || restock === undefined, {
+    error: 'restock is only for received items',
+    path: ['restock'],
   });
 
 // A request as the API gives it. Only the staff see who did each step, and whether
@@ -119,7 +124,7 @@ export function returnHandlers(handle, store) {
   const asCustomer = (info) => store.identify(info, ['customer']);
   const asStaff = (info) => store.identify(info, ['admin', 'order_operator']);
 
-  const record = (info, actor, request, field, from) =>
+  const record = (info, actor, request, field, from, more) =>
     store.record(info, {
       actor,
       action:
@@ -129,10 +134,10 @@ export function returnHandlers(handle, store) {
       entityType: 'ReturnRequest',
       entityId: request._id,
       before: { [field]: from },
-      after: { [field]: request[field] },
+      after: { [field]: request[field], ...more },
     });
 
-  function move(info, actor, request, { status, rejectionReason }) {
+  function move(info, actor, request, { status, rejectionReason, restock = true }) {
     const from = request.status;
     if (!NEXT[from]?.includes(status)) {
       const [to, now] = [returnStatusLabel(status), returnStatusLabel(from)];
@@ -143,8 +148,9 @@ export function returnHandlers(handle, store) {
     request.statusHistory.push({ status, at, by: actor._id, byRole: actor.role });
     record(info, actor, request, 'status', from);
     if (status !== 'received') return;
-    request.refundStatus = 'pending';
+    Object.assign(request, { refundStatus: 'pending', restocked: restock });
     record(info, actor, request, 'refundStatus', 'not_required');
+    if (restock) store.restock(info, actor, request);
   }
 
   function confirmRefund(info, actor, request) {
@@ -163,7 +169,9 @@ export function returnHandlers(handle, store) {
       refundStatus: 'refunded_manually',
       updatedAt: new Date().toISOString(),
     });
-    record(info, actor, request, 'refundStatus', 'pending');
+    record(info, actor, request, 'refundStatus', 'pending', {
+      refundAmount: request.refundAmount,
+    });
   }
 
   return [

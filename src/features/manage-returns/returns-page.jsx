@@ -12,12 +12,13 @@ import { PagedList } from '@/components/shared/paged-list';
 import { EmptyState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
+import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { RefundBadge, ReturnStatusBadge } from '@/features/returns/return-badges';
 import { ReturnItems } from '@/features/returns/return-items';
-import { RETURN_LABELS } from '@/features/returns/status';
+import { refundAmountText, RETURN_LABELS } from '@/features/returns/status';
 import { errorMessage } from '@/lib/api-error';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatMoney } from '@/lib/format';
 import { showApiError } from '@/lib/form-errors';
 import { readOption, readPage } from '@/lib/url-params';
 import { useUrlFilters } from '@/lib/use-url-filters';
@@ -40,13 +41,8 @@ const STEPS = {
   },
   // Asks for a reason, so it has a dialog of its own (RefuseDialog).
   refuse: { label: 'Refuse', destructive: true },
-  receive: {
-    label: 'Items received',
-    title: 'Are the items back in the store?',
-    text: 'This does not change the stock. If they can be sold again, ask a catalog manager to add them.',
-    changes: { status: 'received' },
-    done: 'The items are received. The refund is next.',
-  },
+  // Asks what happens to the stock, so it has a dialog of its own (ReceiveDialog).
+  receive: { label: 'Items received' },
   refund: {
     label: 'Confirm refund',
     title: 'Did the customer get the money?',
@@ -73,7 +69,8 @@ function stepsOf(request) {
 function ReturnRow({ request, onStep }) {
   const { orderId, orderNumber, customer, items, reason, status, refundStatus, createdAt } =
     request;
-  const { rejectionReason } = request;
+  const { rejectionReason, restocked } = request;
+  const refund = refundAmountText(request);
   const steps = stepsOf(request);
   return (
     <li className="space-y-2 p-5">
@@ -91,6 +88,12 @@ function ReturnRow({ request, onStep }) {
       </div>
       <ReturnItems items={items} showSku />
       <p className="text-sm [overflow-wrap:anywhere]">{`“${reason}”`}</p>
+      {refund && <p className="text-sm font-medium tabular-nums">{refund}</p>}
+      {typeof restocked === 'boolean' && (
+        <p className="text-sm text-muted-foreground">
+          {restocked ? 'The items are back in stock.' : 'The items were not put back into stock.'}
+        </p>
+      )}
       {rejectionReason && (
         <p className="text-sm [overflow-wrap:anywhere] text-muted-foreground">
           {`Refused because: ${rejectionReason}`}
@@ -178,9 +181,58 @@ function RefuseDialog({ request, onClose }) {
   );
 }
 
+function ReceiveDialog({ request, onClose }) {
+  const updateReturn = useUpdateReturn();
+  const [restock, setRestock] = useState(true);
+  return (
+    <ConfirmDialog
+      title="Are the items back in the store?"
+      confirmLabel={STEPS.receive.label}
+      cancelLabel="Not yet"
+      fields={
+        <div>
+          <Label className="flex min-h-10 cursor-pointer items-center gap-2.5 leading-snug">
+            <input
+              type="checkbox"
+              className="size-5 shrink-0 accent-primary"
+              checked={restock}
+              onChange={(event) => setRestock(event.target.checked)}
+              aria-describedby="restock-hint"
+            />
+            Put the items back into stock
+          </Label>
+          <p id="restock-hint" className="text-sm text-muted-foreground">
+            Uncheck it for items that came back damaged.
+          </p>
+        </div>
+      }
+      onConfirm={async () => {
+        const changes = { status: 'received', restock };
+        await updateReturn.mutateAsync({ id: request._id, changes });
+        toast.success(
+          restock
+            ? 'The items are received and back in stock. The refund is next.'
+            : 'The items are received, not put back into stock. The refund is next.',
+        );
+      }}
+      onClose={onClose}
+      describeError={describeRefusal}
+    >
+      <p>Then the money for them is owed to the customer.</p>
+    </ConfirmDialog>
+  );
+}
+
 function StepDialog({ step, request, onClose }) {
   const updateReturn = useUpdateReturn();
-  const { title, text, label, changes, done } = STEPS[step];
+  let { title, text } = STEPS[step];
+  const { label, changes, done } = STEPS[step];
+  // How much to hand back, when the API says it.
+  if (step === 'refund' && typeof request.refundAmount === 'number') {
+    const amount = formatMoney(request.refundAmount);
+    title = `Did the customer get ${amount}?`;
+    text = `${amount} is the price of these items less their share of any discount, without the delivery fee. The dashboard sends no money: confirm only after you gave it back yourself.`;
+  }
   return (
     <ConfirmDialog
       title={title}
@@ -266,7 +318,10 @@ export default function ReturnsPage() {
       {dialog?.step === 'refuse' && (
         <RefuseDialog request={dialog.request} onClose={() => setDialog(null)} />
       )}
-      {dialog && dialog.step !== 'refuse' && (
+      {dialog?.step === 'receive' && (
+        <ReceiveDialog request={dialog.request} onClose={() => setDialog(null)} />
+      )}
+      {(dialog?.step === 'approve' || dialog?.step === 'refund') && (
         <StepDialog {...dialog} onClose={() => setDialog(null)} />
       )}
     </>

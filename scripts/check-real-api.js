@@ -267,7 +267,8 @@ async function returnAndRefund({ customer, operator }, orderId, run) {
     await press(question, step);
     await expect(question).toBeHidden();
   }
-  await expect(request).toContainText('Refunded');
+  await expect(request).toContainText(/Refunded: EGP [\d,.]+, without the delivery fee/);
+  await expect(request).toContainText('The items are back in stock.');
   await expect(request.getByRole('button')).toHaveCount(0);
 
   await customer.goto(`/account/orders/${orderId}`);

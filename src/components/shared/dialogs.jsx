@@ -31,6 +31,8 @@ export function ConfirmDialog({
   cancelLabel = 'Cancel',
   destructive = false,
   extraAction,
+  // Form controls of the question, between it and the buttons.
+  fields,
   onConfirm,
   onClose,
   describeError = errorMessage,
@@ -63,6 +65,7 @@ export function ConfirmDialog({
             <div className="space-y-2">{children}</div>
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {fields}
         {error && (
           <p role="alert" className="text-sm font-medium text-destructive">
             {describeError(error)}

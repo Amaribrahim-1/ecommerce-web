@@ -123,6 +123,8 @@ const demoStore = {
     moveStock(db, actor, order, 1, 'order_cancelled');
     countUse(db, order, -1);
   },
+  restock: ({ db }, actor, { orderId, items }) =>
+    moveStock(db, actor, { _id: orderId, items }, 1, 'return_received'),
   record: ({ db }, entry) => recordAudit(db, entry),
   findOrder: ({ db }, id, user) =>
     db.orders.find((order) => order._id === id && order.userId === user._id),

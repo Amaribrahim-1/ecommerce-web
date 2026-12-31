@@ -69,15 +69,18 @@ function StatusBars({ counts }) {
 const orders = (count) => `${count} ${count === 1 ? 'order' : 'orders'}`;
 
 function Report({ report }) {
-  const { revenue, paidOrders, averageOrderValue, ordersByStatus, couponOrders, totalDiscount } =
-    report;
+  const { revenue, refunded, paidOrders, averageOrderValue } = report;
+  const { ordersByStatus, couponOrders, totalDiscount } = report;
   return (
     <div className="space-y-6">
-      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Figure label="Revenue" value={formatMoney(revenue)} className="sm:max-lg:col-span-2">
+      <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Figure label="Revenue" value={formatMoney(revenue)}>
           {paidOrders === undefined
             ? 'Orders that are delivered and paid.'
             : `From ${orders(paidOrders)} delivered and paid.`}
+        </Figure>
+        <Figure label="Refunded" value={formatMoney(refunded)}>
+          {refunded === 0 ? 'No money was given back.' : 'Already taken off the revenue.'}
         </Figure>
         <Figure label="Average order" value={formatMoney(averageOrderValue)}>
           Of the orders in the revenue.
@@ -108,7 +111,7 @@ export default function SalesPage() {
     <>
       <PageHeader title="Sales">
         Orders are counted on the day they were placed. Money counts only after an order is
-        delivered and its cash is confirmed.
+        delivered and its cash is confirmed, and a confirmed refund is taken off.
       </PageHeader>
       <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-4">
         <div className="grid w-full grid-cols-2 gap-3 sm:w-auto sm:grid-cols-[10rem_10rem]">
@@ -135,8 +138,8 @@ export default function SalesPage() {
 
       {!report && !error && (
         <div role="status" aria-label="Loading the report" className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((key) => (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[1, 2, 3, 4].map((key) => (
               <Skeleton key={key} className="h-28 rounded-xl" />
             ))}
           </div>

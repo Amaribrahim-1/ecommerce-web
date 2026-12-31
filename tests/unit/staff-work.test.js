@@ -16,6 +16,7 @@ import {
   returnRefusal,
   returnSchema,
 } from '@/features/returns/return-form';
+import { refundAmountText } from '@/features/returns/status';
 import { ApiError } from '@/lib/api-error';
 import { addDays, cairoDayOf } from '@/lib/format';
 
@@ -186,4 +187,14 @@ test('units that were returned are not offered again, unless the return was refu
     request('requested', 'b'),
   ]);
   expect(left).toEqual([{ variantId: 'a', quantity: 2 }]);
+});
+
+test('the refund amount is shown when there is one to speak of', () => {
+  const text = (status, refundStatus, refundAmount) =>
+    refundAmountText({ status, refundStatus, refundAmount });
+  expect(text('requested', 'not_required', 62000)).toMatch(/^Refund: EGP.620, without/);
+  expect(text('received', 'refunded_manually', 62000)).toMatch(/^Refunded: /);
+  expect(text('rejected', 'not_required', 62000)).toBeNull();
+  // A request from before the API kept the amount.
+  expect(text('received', 'pending', undefined)).toBeNull();
 });

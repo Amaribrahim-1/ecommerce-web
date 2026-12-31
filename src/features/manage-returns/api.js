@@ -14,6 +14,6 @@ export function useStaffReturns({ status, page }) {
   );
 }
 
-// `changes` is { status } or { refundStatus }.
+// `changes` is { status } (with received also { restock }) or { refundStatus }.
 export const useUpdateReturn = () =>
   useAdminMutation(({ id, changes }) => api.patch(`/admin/return-requests/${id}`, changes));

@@ -2,6 +2,12 @@ import { expect, test } from '@playwright/test';
 import { changeDemoData, fillLogin, logIn, staffLogOut } from './helpers';
 
 const row = (page, text) => page.getByRole('main').getByRole('listitem').filter({ hasText: text });
+const scarvesInStock = (page) =>
+  page.evaluate(() => {
+    const db = JSON.parse(localStorage['dukkan.demo-db']);
+    const variants = db.products.flatMap((product) => product.variants);
+    return variants.find(({ sku }) => sku === 'DKN-SCF-GREY').stock;
+  });
 
 test('a return, from the request to the refund', async ({ page, isMobile }) => {
   await logIn(page, 'customer@demo.test');
@@ -33,10 +39,16 @@ test('a return, from the request to the refund', async ({ page, isMobile }) => {
     await request.getByRole('button', { name: step }).click();
     await question.getByRole('button', { name: step }).click();
   };
-  for (const step of ['Approve', 'Items received']) {
-    await take(step);
-    await expect(question).toBeHidden();
-  }
+  await take('Approve');
+  await expect(question).toBeHidden();
+  const before = await scarvesInStock(page);
+  await request.getByRole('button', { name: 'Items received' }).click();
+  await expect(question.getByLabel('Put the items back into stock')).toBeChecked();
+  await question.getByRole('button', { name: 'Items received' }).click();
+  await expect(question).toBeHidden();
+  await expect(request).toContainText('The items are back in stock.');
+  await expect(request).toContainText('Refund: EGP 380, without the delivery fee.');
+  expect(await scarvesInStock(page)).toBe(before + 1);
   // No money goes back for an order whose cash nobody confirmed.
   await expect(request).toContainText('confirm its cash');
   await expect(request.getByRole('button', { name: 'Confirm refund' })).toHaveCount(0);
@@ -45,9 +57,11 @@ test('a return, from the request to the refund', async ({ page, isMobile }) => {
   await question.getByRole('button', { name: 'Confirm cash' }).click();
   await expect(question).toBeHidden();
   await page.goto('/dashboard/returns');
-  await take('Confirm refund');
+  await request.getByRole('button', { name: 'Confirm refund' }).click();
+  await expect(question).toContainText('Did the customer get EGP 380?');
+  await question.getByRole('button', { name: 'Confirm refund' }).click();
   await expect(question).toBeHidden();
-  await expect(request).toContainText('Refunded');
+  await expect(request).toContainText('Refunded: EGP 380');
   await expect(request.getByRole('button')).toHaveCount(0);
 
   // Someone else answers first.
@@ -68,6 +82,24 @@ test('a return, from the request to the refund', async ({ page, isMobile }) => {
   await expect(page).toHaveURL('/');
   await page.goto(orderUrl);
   await expect(page.getByText('the money is returned')).toBeVisible();
+  await expect(page.getByText('Refunded: EGP 380, without the delivery fee.')).toBeVisible();
+});
+
+test('damaged items come back without going into stock', async ({ page }) => {
+  await logIn(page, 'orders@demo.test');
+  await page.goto('/dashboard/returns');
+  const request = row(page, 'Dina Samy');
+  const question = page.getByRole('alertdialog');
+  await request.getByRole('button', { name: 'Approve' }).click();
+  await question.getByRole('button', { name: 'Approve' }).click();
+  await expect(question).toBeHidden();
+  const before = await scarvesInStock(page);
+  await request.getByRole('button', { name: 'Items received' }).click();
+  await question.getByLabel('Put the items back into stock').uncheck();
+  await question.getByRole('button', { name: 'Items received' }).click();
+  await expect(question).toBeHidden();
+  await expect(request).toContainText('The items were not put back into stock.');
+  expect(await scarvesInStock(page)).toBe(before);
 });
 
 test('a refused return says why, and the items can be asked for again', async ({
@@ -104,10 +136,14 @@ test('sales: the range is in the link, and only paid orders are money', async ({
   await page.goto('/dashboard/sales');
   const revenue = page.getByText('Revenue', { exact: true }).locator('..');
   await expect(revenue).toContainText('From 3 orders delivered and paid.');
+  const refunded = page.getByText('Refunded', { exact: true }).locator('..');
+  await expect(refunded).toContainText('EGP 450');
+  await expect(refunded).toContainText('Already taken off the revenue.');
   const last7 = page.getByRole('link', { name: 'Last 7 days' });
   await last7.click();
   await expect(last7).toHaveAttribute('aria-current', 'true');
   await expect(revenue).toContainText('From 1 order delivered and paid.');
+  await expect(refunded).toContainText('No money was given back.');
   await page.reload();
   await expect(revenue).toContainText('From 1 order delivered and paid.');
   await page.goto('/dashboard/sales?from=2020-01-01&to=2020-01-31');

@@ -1,3 +1,5 @@
+import { formatMoney } from '@/lib/format';
+
 // Codes from ReturnRequest in the backend's docs/design/data-model.md. Where the
 // goods are and where the money is are two separate things there, and here.
 export const RETURN_LABELS = {
@@ -27,4 +29,12 @@ export function returnText({ status, refundStatus }) {
   if (refundStatus === 'refunded_manually') return 'We have your items, and the money is returned.';
   if (refundStatus === 'pending') return 'We have your items. We will contact you about the money.';
   return 'We have your items.';
+}
+
+// The money for the returned items, as the server worked it out. null when there
+// is none to speak of: refused, or a request made before the API kept it.
+export function refundAmountText({ status, refundStatus, refundAmount }) {
+  if (status === 'rejected' || typeof refundAmount !== 'number') return null;
+  const label = refundStatus === 'refunded_manually' ? 'Refunded' : 'Refund';
+  return `${label}: ${formatMoney(refundAmount)}, without the delivery fee.`;
 }
