@@ -25,11 +25,14 @@ export function EmptyState({ icon: Icon, title, children, action }) {
 }
 
 export function ErrorState({ error, onRetry }) {
+  // A refused filter has no form field to stand under, so its reason is shown here:
+  // "The range can be at most 366 days", not "Invalid request data.".
+  const reason = error?.status === 400 ? error.details?.[0]?.message : undefined;
   return (
     <div role="alert" className="flex flex-1 flex-col items-center gap-3 px-6 py-12 text-center">
       <CloudAlertIcon className="size-8 text-destructive" aria-hidden="true" />
       <h2 className="font-heading text-lg font-semibold">This did not load</h2>
-      <p className="max-w-sm text-sm text-muted-foreground">{errorMessage(error)}</p>
+      <p className="max-w-sm text-sm text-muted-foreground">{reason ?? errorMessage(error)}</p>
       <Button variant="outline" onClick={() => onRetry()}>
         Try again
       </Button>
