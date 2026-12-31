@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { changeDemoData, logIn, register } from './helpers';
+import { changeDemoData, holdChanges, logIn, register } from './helpers';
 
 const COTTON_SHIRT = 'DKN-CHK-BLUE-M';
 
@@ -122,7 +122,8 @@ test('a place without delivery, and an address added on the way', async ({ page 
   await expect(page.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible();
   await page.goto('/products/small-check-cotton-shirt?color=blue&size=m');
   await page.getByRole('button', { name: 'Add to cart' }).click();
-  await expect(page.getByText('You have 1 of this in your cart.')).toBeVisible();
+  // Said once the server has it: leaving the page before would drop the request.
+  await expect(page.getByText('Added to your cart')).toBeVisible();
   await page.goto('/checkout');
   await expect(page.getByText('Add an address to see the total.')).toBeVisible();
 
@@ -191,4 +192,23 @@ test('no answer: the order may exist, so the page says to look first', async ({ 
   await expect(page.getByText('your order may have been placed')).toBeVisible();
   await page.getByRole('link', { name: 'See your orders' }).click();
   await expect(page.getByText('8 orders', { exact: true })).toBeVisible();
+});
+
+test('checkout shows the cart while the total is on its way', async ({ page }) => {
+  await openCheckout(page);
+  await page.getByRole('link', { name: 'Back to your cart' }).click();
+  const quantity = page.getByLabel('Quantity of Small check cotton shirt, Blue, Size M');
+  await expect(quantity).toBeVisible();
+
+  // The quote has to wait for the change, or it would price the old cart.
+  await holdChanges(page, '/cart');
+  await quantity.selectOption('3');
+  await page.getByRole('link', { name: 'Check out' }).click();
+  const summary = summaryOf(page);
+  await expect(summary.getByText('Working out delivery and the total…')).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Home/ })).toBeChecked();
+  await expect(summary.getByRole('button', { name: /Place order/ })).toHaveCount(0);
+
+  await page.evaluate(() => window.release());
+  await expect(summary.getByRole('button', { name: 'Place order, EGP 1,910' })).toBeEnabled();
 });

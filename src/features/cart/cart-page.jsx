@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { ShoppingBagIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -7,7 +8,9 @@ import { PageHeader } from '@/components/shared/page';
 import { EmptyState, ErrorState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAddresses } from '@/features/account/api';
 import { productsPath } from '@/features/catalog/filters';
+import { useDeliveryGovernorates } from '@/features/shipping/api';
 import { errorMessage } from '@/lib/api-error';
 import { formatMoney } from '@/lib/format';
 import { countUnits, useAddToCart, useCart, useClearCart, useRemoveFromCart } from './api';
@@ -28,9 +31,12 @@ function ClearDialog({ count, onClose }) {
       confirmLabel="Empty cart"
       cancelLabel="Keep them"
       destructive
+      // The cart empties at once, so the dialog does not wait for the answer.
       onConfirm={async () => {
-        await clearCart.mutateAsync();
-        toast.success('Your cart is empty');
+        clearCart.mutateAsync().then(
+          () => toast.success('Your cart is empty'),
+          (error) => toast.error(errorMessage(error)),
+        );
       }}
       onClose={onClose}
     >
@@ -49,21 +55,21 @@ function CartContent({ cart }) {
 
   const onRemove = async (line) => {
     const { variantId, quantity, issue } = line;
+    focusPage();
     try {
       await remove.mutateAsync(variantId);
-      focusPage();
       toast.success(`Removed ${lineName(line)}`, {
         // A line with a problem could not be added again.
         action: !issue && {
           label: 'Undo',
           onClick: () =>
             add
-              .mutateAsync({ variantId, quantity })
+              .mutateAsync({ variantId, quantity, line })
               .catch((error) => toast.error(errorMessage(error))),
         },
       });
     } catch (error) {
-      toast.error(errorMessage(error));
+      toast.error(`${lineName(line)} is still in your cart. ${errorMessage(error)}`);
     }
   };
 
@@ -108,7 +114,14 @@ function CartContent({ cart }) {
         </h2>
         <dl className="mt-4 flex items-baseline justify-between gap-4">
           <dt>{`Subtotal, ${itemsLabel(countUnits(good))}`}</dt>
-          <dd className="font-heading text-xl font-semibold tabular-nums" aria-live="polite">
+          <dd
+            className={cn(
+              'font-heading text-xl font-semibold tabular-nums',
+              cart.isUpdating && 'opacity-50',
+            )}
+            aria-live="polite"
+            aria-busy={cart.isUpdating}
+          >
             {formatMoney(cart.subtotal)}
           </dd>
         </dl>
@@ -138,6 +151,9 @@ function CartContent({ cart }) {
 
 export default function CartPage() {
   const { data: cart, error, refetch } = useCart();
+  // Checkout needs these next: asked for now, they are there when it opens.
+  useAddresses();
+  useDeliveryGovernorates();
 
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-8 md:py-12">

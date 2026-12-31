@@ -110,6 +110,8 @@ export async function findVariants(page, apiUrl, count) {
 export async function placeOrder(page, productUrl, { coupon } = {}) {
   await page.goto(productUrl);
   await press(page, 'Add to cart');
+  // The message comes with the server's answer; the line under the button does not wait.
+  await expect(page.getByText('Added to your cart')).toBeVisible();
   await expect(page.getByText('You have 1 of this in your cart.')).toBeVisible();
   await page.goto('/cart');
   await expect(main(page).locator('h3 a[href^="/products/"]').first()).toBeVisible();

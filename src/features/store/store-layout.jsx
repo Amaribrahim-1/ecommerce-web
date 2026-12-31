@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ChevronDownIcon,
   KeyRoundIcon,
@@ -26,7 +27,7 @@ import { useAuth } from '@/features/auth/api';
 import { CartLink } from '@/features/cart/cart-link';
 import { useCategories } from '@/features/catalog/api';
 import { productsPath } from '@/features/catalog/filters';
-import { isStaff } from '@/lib/roles';
+import { isStaff, ROLES } from '@/lib/roles';
 import { clearSessionEnding, endSession, getSessionEnding, useSession } from '@/lib/session';
 import { SearchBox } from './search-box';
 
@@ -130,7 +131,17 @@ function CategoryNav() {
 export default function StoreLayout() {
   const auth = useAuth();
   const session = useSession();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const queryClient = useQueryClient();
+
+  // The menu stays mounted while pages change, so it would never ask again by
+  // itself: a category the store removed goes at the next page.
+  useEffect(() => {
+    queryClient.refetchQueries(
+      { queryKey: ['categories'], type: 'active', stale: true },
+      { cancelRefetch: false },
+    );
+  }, [queryClient, pathname, search]);
 
   // The session ended while a public page was open, or just before coming here.
   useEffect(() => {
@@ -163,7 +174,12 @@ export default function StoreLayout() {
       </header>
       <div className="awning" aria-hidden="true" />
       <Main className="flex flex-1 flex-col">
-        {auth.status === 'loading' ? <PageLoader /> : <Outlet />}
+        {/* A customer's public pages need no account, so they do not wait for it. */}
+        {auth.status === 'loading' && session?.role !== ROLES.CUSTOMER ? (
+          <PageLoader />
+        ) : (
+          <Outlet />
+        )}
       </Main>
       <footer className="border-t bg-card">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-5 py-6 text-sm text-muted-foreground">

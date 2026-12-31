@@ -120,15 +120,21 @@ function Results({ filters, products, active, isUnknownCategory }) {
       </EmptyState>
     );
   }
+  const isOnlyFilter = active.length === 1;
+  let title = 'Nothing matches these filters';
+  let text = 'Remove one of the filters above to see more.';
+  if (filters.q && isOnlyFilter) text = 'Check the spelling, or search for one word, like “shirt”.';
+  if (filters.category && isOnlyFilter) {
+    title = 'No products in this category yet';
+    text = 'Have a look at the rest of the store.';
+  }
+  if (isUnknownCategory) {
+    title = 'We do not have that category';
+    if (isOnlyFilter) text = 'It may have been removed, or the link has a typo.';
+  }
   return (
-    <EmptyState
-      icon={SearchXIcon}
-      title={isUnknownCategory ? 'We do not have that category' : 'Nothing matches these filters'}
-      action={link(productsPath(), 'Show all products')}
-    >
-      {filters.q && active.length === 1
-        ? 'Check the spelling, or search for one word, like “shirt”.'
-        : 'Remove one of the filters above to see more.'}
+    <EmptyState icon={SearchXIcon} title={title} action={link(productsPath(), 'Show all products')}>
+      {text}
     </EmptyState>
   );
 }

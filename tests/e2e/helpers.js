@@ -42,3 +42,21 @@ export const changeDemoData = (page, change, value) =>
     },
     [change.toString(), value],
   );
+
+// Holds every change sent to `path` until window.release() in the page, so a
+// test can look at the screen while it waits. release(false) loses them.
+export const holdChanges = (page, path) =>
+  page.evaluate((part) => {
+    const original = window.fetch;
+    const held = [];
+    window.release = (arrives = true) => {
+      for (const go of held.splice(0)) go(arrives);
+    };
+    window.fetch = async (url, options, ...rest) => {
+      if (options?.method !== 'GET' && new URL(url).pathname.includes(part)) {
+        const arrives = await new Promise((resolve) => held.push(resolve));
+        if (!arrives) throw new TypeError('connection lost');
+      }
+      return original(url, options, ...rest);
+    };
+  }, path);

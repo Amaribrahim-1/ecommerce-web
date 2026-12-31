@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fillLogin, logIn, register } from './helpers';
+import { changeDemoData, fillLogin, holdChanges, logIn, register } from './helpers';
 
 test('lines with a problem say why, stay out of the subtotal and can be fixed', async ({
   page,
@@ -85,4 +85,58 @@ test('adding stops at the stock, and a cart belongs to one account', async ({ pa
   await page.getByRole('menuitem', { name: 'Log out' }).click();
   await expect(page.getByRole('link', { name: 'Cart', exact: true })).toBeVisible();
   await expect(page.getByText('of this in your cart')).toBeHidden();
+});
+
+test('the cart does not wait for the server, and a lost change comes back', async ({ page }) => {
+  await logIn(page, 'customer@demo.test');
+  await page.goto('/cart');
+  const quantity = page.getByLabel('Quantity of Small check cotton shirt, Blue, Size M');
+  const summary = page.getByRole('region', { name: 'Summary' });
+  await expect(quantity).toBeVisible();
+  await holdChanges(page, '/cart');
+
+  await quantity.selectOption('3');
+  await expect(quantity).toHaveValue('3');
+  await expect(page.getByRole('link', { name: 'Cart, 7 items' })).toBeVisible();
+  await expect(page.getByText('Updating…')).toBeVisible();
+  await page.evaluate(() => window.release());
+  await expect(summary.getByText('EGP 1,860')).toBeVisible();
+  await expect(page.getByText('Updating…')).toBeHidden();
+
+  await page.getByRole('button', { name: 'Remove Small check cotton shirt' }).click();
+  await expect(quantity).toBeHidden();
+  await page.evaluate(() => window.release(false));
+  await expect(page.getByText(/is still in your cart\. We cannot reach the store/)).toBeVisible();
+  await expect(quantity).toHaveValue('3');
+
+  await page.getByRole('button', { name: 'Empty the cart' }).click();
+  await page.getByRole('button', { name: 'Empty cart' }).click();
+  await expect(page.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible();
+  await expect(page.locator('#main')).toBeFocused();
+  await page.evaluate(() => window.release());
+  await expect(page.getByText('Your cart is empty', { exact: true })).toHaveCount(2);
+});
+
+test('a quantity is picked before adding, up to what the cart can take', async ({ page }) => {
+  await register(page);
+  await page.goto('/products/small-check-cotton-shirt?color=blue&size=m');
+  await changeDemoData(page, (db) => {
+    const variants = db.products.flatMap((product) => product.variants);
+    variants.find(({ sku }) => sku === 'DKN-CHK-BLUE-M').stock = 20;
+  });
+  const quantity = page.getByLabel('Quantity', { exact: true });
+  const add = page.getByRole('button', { name: 'Add to cart' });
+
+  await quantity.selectOption('3');
+  await add.click();
+  await expect(page.getByText('You have 3 of this in your cart.')).toBeVisible();
+  await expect(quantity).toHaveValue('1');
+  await expect(quantity.getByRole('option')).toHaveCount(7);
+
+  await quantity.selectOption('7');
+  await add.click();
+  await expect(
+    page.getByText('You have 10 of this in your cart, the most you can order.'),
+  ).toBeVisible();
+  await expect(add).toBeDisabled();
 });

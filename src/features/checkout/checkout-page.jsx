@@ -4,10 +4,9 @@ import { Link, Navigate } from 'react-router';
 import { PageHeader } from '@/components/shared/page';
 import { EmptyState, ErrorState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useAddresses } from '@/features/account/api';
 import { useAuth } from '@/features/auth/api';
-import { useCart } from '@/features/cart/api';
+import { useCart, usePendingCartChanges } from '@/features/cart/api';
 import { productsPath } from '@/features/catalog/filters';
 import { AddressSection } from './address-section';
 import { usePlaceOrder, useQuote } from './api';
@@ -30,20 +29,25 @@ function UncertainNotice() {
   );
 }
 
+// Both lists may still be on their way: each part of the page shows what it has.
 function Checkout({ cart, addresses }) {
   const { user } = useAuth();
   const [chosenId, setChosenId] = useState(null);
   const [couponCode, setCouponCode] = useState('');
   const [failure, setFailure] = useState(null);
   const placeOrder = usePlaceOrder();
+  // A total of a cart that is about to change would be wrong: it waits.
+  const pendingChanges = usePendingCartChanges();
 
   // The chosen address can be deleted in another tab: then the default is next.
   const address =
-    addresses.find(({ _id }) => _id === chosenId) ??
-    addresses.find(({ isDefault }) => isDefault) ??
-    addresses[0];
+    addresses?.find(({ _id }) => _id === chosenId) ??
+    addresses?.find(({ isDefault }) => isDefault) ??
+    addresses?.[0];
   const request = { addressId: address?._id, ...(couponCode && { couponCode }) };
-  const quote = useQuote(request, { enabled: Boolean(address) && cart.items.length > 0 });
+  const quote = useQuote(request, {
+    enabled: Boolean(address) && cart?.items.length > 0 && pendingChanges === 0,
+  });
   const problem = readProblem(quote.error);
   const total = quote.isPlaceholderData ? undefined : quote.data?.total;
   const change = useTotalChange(`${address?._id} ${couponCode}`, total);
@@ -74,7 +78,7 @@ function Checkout({ cart, addresses }) {
 
   const notice = failure && isUncertain(failure) && <UncertainNotice />;
 
-  if (cart.items.length === 0 || problem?.type === 'empty') {
+  if (cart?.items.length === 0 || problem?.type === 'empty') {
     return (
       <>
         {notice}
@@ -128,7 +132,7 @@ function Checkout({ cart, addresses }) {
           change={change}
           error={failure && !isUncertain(failure) ? readProblem(failure).message : null}
           placing={placeOrder.isPending}
-          hasAddress={Boolean(address)}
+          hasAddress={!addresses || Boolean(address)}
           onPlace={place}
           onRetry={() => quote.refetch()}
         />
@@ -140,7 +144,6 @@ function Checkout({ cart, addresses }) {
 export default function CheckoutPage() {
   const cart = useCart();
   const addresses = useAddresses();
-  const isReady = cart.data && addresses.data;
   const error = (!cart.data && cart.error) || (!addresses.data && addresses.error);
 
   return (
@@ -151,23 +154,14 @@ export default function CheckoutPage() {
         </Link>
       </Button>
       <PageHeader title="Check out" />
-      {!isReady && !error && (
-        <div
-          role="status"
-          aria-label="Loading checkout"
-          className="grid gap-6 lg:grid-cols-[1fr_24rem] lg:gap-10"
-        >
-          <Skeleton className="h-80 rounded-xl" />
-          <Skeleton className="h-80 rounded-xl" />
-        </div>
-      )}
-      {!isReady && error && (
+      {error ? (
         <ErrorState
           error={error}
           onRetry={() => Promise.all([cart.refetch(), addresses.refetch()])}
         />
+      ) : (
+        <Checkout cart={cart.data} addresses={addresses.data} />
       )}
-      {isReady && <Checkout cart={cart.data} addresses={addresses.data} />}
     </div>
   );
 }

@@ -3,16 +3,13 @@ import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { Spinner } from '@/components/ui/spinner';
 import { ProductImage } from '@/features/catalog/product-image';
 import { variantLabel } from '@/features/catalog/variants';
 import { errorMessage } from '@/lib/api-error';
 import { formatMoney } from '@/lib/format';
 import { toQuery } from '@/lib/url-params';
-import { useSetQuantity } from './api';
+import { MAX_LINE_QUANTITY, useSetQuantity } from './api';
 import { describeIssue, lineName } from './line-texts';
-
-const MAX_QUANTITY = 10; // CART_ITEM_QUANTITY_MAX in the backend.
 
 export function CartLine({ line, onRemove }) {
   const { variantId, title, slug, image, size, color, unitPrice, quantity, lineTotal } = line;
@@ -22,18 +19,24 @@ export function CartLine({ line, onRemove }) {
   const problem = describeIssue(line);
   const name = lineName(line);
 
-  const save = (next, onSuccess) =>
-    setQuantity.mutate({ variantId, quantity: next }, { onSuccess });
-  // The line then moves to the other list, so this component is gone: the
+  // The line moves to the other list at once, so this component is gone: the
   // message has to be a toast, and the focus goes to the page.
   const takeWhatIsLeft = () => {
-    toast.promise(
-      setQuantity.mutateAsync({ variantId, quantity: problem.fixQuantity }).then(() => {
-        document.getElementById('main')?.focus({ preventScroll: true });
-      }),
-      { success: `${title}: quantity is now ${problem.fixQuantity}`, error: errorMessage },
-    );
+    document.getElementById('main')?.focus({ preventScroll: true });
+    toast.promise(setQuantity.mutateAsync({ variantId, quantity: problem.fixQuantity }), {
+      success: `${title}: quantity is now ${problem.fixQuantity}`,
+      error: errorMessage,
+    });
   };
+
+  let total = formatMoney(lineTotal);
+  if (problem || line.isUpdating) {
+    total = (
+      <span className="text-sm font-normal text-muted-foreground">
+        {problem ? 'Not counted' : 'Updating…'}
+      </span>
+    );
+  }
 
   return (
     <li className="py-5 first:pt-0 last:pb-0">
@@ -62,13 +65,7 @@ export function CartLine({ line, onRemove }) {
             </p>
           )}
         </div>
-        <p className="shrink-0 text-right font-medium tabular-nums">
-          {problem ? (
-            <span className="text-sm font-normal text-muted-foreground">Not counted</span>
-          ) : (
-            formatMoney(lineTotal)
-          )}
-        </p>
+        <p className="shrink-0 text-right font-medium tabular-nums">{total}</p>
       </div>
 
       {problem && (
@@ -89,12 +86,12 @@ export function CartLine({ line, onRemove }) {
           <NativeSelect
             aria-label={`Quantity of ${name}`}
             className="w-20"
-            // Shows the wanted number while it is being saved.
-            value={setQuantity.isPending ? setQuantity.variables.quantity : quantity}
-            disabled={setQuantity.isPending}
-            onChange={(event) => save(Number(event.target.value))}
+            value={quantity}
+            onChange={(event) =>
+              setQuantity.mutate({ variantId, quantity: Number(event.target.value) })
+            }
           >
-            {Array.from({ length: MAX_QUANTITY }, (_, index) => (
+            {Array.from({ length: MAX_LINE_QUANTITY }, (_, index) => (
               <NativeSelectOption key={index + 1} value={index + 1}>
                 {index + 1}
               </NativeSelectOption>
@@ -102,8 +99,8 @@ export function CartLine({ line, onRemove }) {
           </NativeSelect>
         )}
         {problem?.fixQuantity && (
-          <Button size="sm" onClick={takeWhatIsLeft} disabled={setQuantity.isPending}>
-            {setQuantity.isPending && <Spinner />} {`Take ${problem.fixQuantity}`}
+          <Button size="sm" onClick={takeWhatIsLeft}>
+            {`Take ${problem.fixQuantity}`}
             <span className="sr-only">{` of ${name}`}</span>
           </Button>
         )}

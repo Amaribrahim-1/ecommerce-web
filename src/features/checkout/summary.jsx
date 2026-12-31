@@ -38,6 +38,32 @@ const ELSEWHERE = {
   coupon: 'Remove the coupon that does not work, and the total shows here.',
 };
 
+// The total takes the server a moment. The cart is known already, so what is
+// being bought shows meanwhile.
+function Waiting({ cart }) {
+  const known = cart && !cart.isUpdating;
+  return (
+    <div role="status" aria-label="Working out the total" className="space-y-4">
+      {known ? (
+        <>
+          <div className="-mt-3 border-b">
+            <OrderLines items={cart.items.filter(({ issue }) => !issue)} />
+          </div>
+          <p className="flex items-baseline justify-between gap-4 text-sm">
+            <span>Subtotal</span>
+            <span className="tabular-nums">{formatMoney(cart.subtotal)}</span>
+          </p>
+        </>
+      ) : (
+        <Skeleton className="h-24" />
+      )}
+      <p className="text-sm text-muted-foreground">Working out delivery and the total…</p>
+      <Skeleton className="h-8" />
+      <Skeleton className="h-12" />
+    </div>
+  );
+}
+
 export function Summary({
   cart,
   quote,
@@ -67,12 +93,7 @@ export function Summary({
   } else if (problem) {
     content = <p className="text-sm text-muted-foreground">{ELSEWHERE[problem.type]}</p>;
   } else if (!quote) {
-    content = (
-      <div role="status" aria-label="Working out the total" className="space-y-3">
-        <Skeleton className="h-16" />
-        <Skeleton className="h-28" />
-      </div>
-    );
+    content = <Waiting cart={cart} />;
   } else {
     content = (
       <>

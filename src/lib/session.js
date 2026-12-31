@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
 // The only module that touches the stored token. The user id is kept beside it
-// so cached private data can be keyed by user (see features/auth/api.js).
+// so cached private data can be keyed by user (see features/auth/api.js). The
+// role is a hint for what to load while the account is on its way; what the
+// account says wins, and the API checks every request.
 //
 // The demo API gets its own key: trying the demo must not log the user out of
 // the real API, and a demo token must never be sent to it.
@@ -15,7 +17,8 @@ const listeners = new Set();
 function parse(raw) {
   try {
     const value = JSON.parse(raw);
-    return value?.token && value?.userId ? { token: value.token, userId: value.userId } : null;
+    const { token, userId, role } = value ?? {};
+    return token && userId ? { token, userId, role } : null;
   } catch {
     return null;
   }
@@ -54,7 +57,7 @@ export function initSession({ demo = false } = {}) {
 export const getSession = () => current;
 
 export function startSession({ token, user }) {
-  const next = { token, userId: user._id };
+  const next = { token, userId: user._id, role: user.role };
   write(next);
   update(next, null);
 }

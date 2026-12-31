@@ -68,6 +68,8 @@ React, Vite, React Router, TanStack Query, Tailwind CSS, shadcn/ui, React Hook F
 - **List filters and the chosen size and color live in the URL.** That is what makes links shareable and brings a guest back to the same choice after login. `src/features/catalog/filters.js` drops values the API would refuse, and holds prices in pounds in the URL, piasters for the API.
 - **Guests have no cart.** "Add to cart" sends them to login; they press it again after. Nothing is added behind their back.
 - **Cart changes run one at a time** (a shared mutation `scope`), and each answer replaces the cached cart.
+- **The cart screen does not wait for the server:** changes still on their way are drawn over the server's cart (`src/features/cart/pending.js`), so a failed one just disappears. No amount is worked out in the browser; a changed line says "Updating…", and checkout asks for a quote only when nothing is pending. Orders and staff actions do wait.
+- **The role is kept beside the token** only so a customer's cart and public pages do not wait for `/users/me`. What the account says wins.
 - **After a refused order the page asks for a new quote** and shows what that says: a new total to accept, or the reason. The refusal's own text is only the fallback. Without an answer (network, `5xx`) it says the order may exist and links to the orders.
 - **Demo products:** `src/mocks/catalog.js` feeds the demo API and `npm run seed:demo` (real API, asks for a staff login, only adds). Photos come from DummyJSON's public CDN.
 - **Staff data is read again after every change** (`src/features/dashboard/api.js`), also after a refused one, because a `404` or `409` means the screen was old.

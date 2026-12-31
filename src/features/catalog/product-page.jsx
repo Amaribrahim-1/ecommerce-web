@@ -5,15 +5,17 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { toast } from 'sonner';
 import { EmptyState, ErrorState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { useAuth } from '@/features/auth/api';
-import { useAddToCart, useCart } from '@/features/cart/api';
+import { MAX_LINE_QUANTITY, useAddToCart, useCart } from '@/features/cart/api';
 import { errorMessage } from '@/lib/api-error';
 import { formatMoney } from '@/lib/format';
-import { productKey, useProduct } from './api';
+import { productKey, useListedProduct, useProduct } from './api';
 import { productsPath } from './filters';
 import { Gallery } from './gallery';
+import { ProductImage } from './product-image';
 import { VariantPicker } from './variant-picker';
 import { DIMENSIONS, findVariant, readSelection, variantLabel } from './variants';
 
@@ -47,15 +49,20 @@ function BuyBox({ product }) {
   const [params, setParams] = useSearchParams();
   const [missing, setMissing] = useState(null);
   const [error, setError] = useState(null);
+  const [wanted, setWanted] = useState(1);
 
   const selection = readSelection(variants, params);
   const chosen = findVariant(variants, selection);
   const soldOut = chosen ? !chosen.inStock : variants.every(({ inStock }) => !inStock);
   const inCart = cart?.items.find(({ variantId }) => variantId === chosen?._id)?.quantity ?? 0;
+  // How many more of this one the cart can take. The stock is checked by the API.
+  const room = Math.max(MAX_LINE_QUANTITY - inCart, 0);
+  const quantity = Math.min(wanted, room || 1);
 
   const onChoose = (next) => {
     setMissing(null);
     setError(null);
+    setWanted(1);
     const nextParams = new URLSearchParams(params);
     for (const dimension of DIMENSIONS) {
       if (next[dimension] === null) nextParams.delete(dimension);
@@ -82,9 +89,17 @@ function BuyBox({ product }) {
       return;
     }
     try {
-      await addToCart.mutateAsync({ variantId: chosen._id, quantity: 1 });
+      const { sku, size, color, price: unitPrice } = chosen;
+      await addToCart.mutateAsync({
+        variantId: chosen._id,
+        quantity,
+        // What the cart can show before the server answers.
+        line: { title, slug: product.slug, image: product.images[0], sku, size, color, unitPrice },
+      });
+      setWanted(1);
+      const name = [title, variantLabel(chosen)].filter(Boolean).join(', ');
       toast.success('Added to your cart', {
-        description: [title, variantLabel(chosen)].filter(Boolean).join(', '),
+        description: quantity > 1 ? `${quantity} × ${name}` : name,
         action: { label: 'View cart', onClick: () => navigate('/cart') },
       });
     } catch (failure) {
@@ -111,20 +126,35 @@ function BuyBox({ product }) {
         {(chosen || soldOut) && (
           <Availability inStock={!soldOut}>{soldOut ? 'Out of stock' : 'In stock'}</Availability>
         )}
-        <Button
-          size="lg"
-          className="w-full"
-          onClick={onAdd}
-          disabled={soldOut || addToCart.isPending}
-          aria-busy={addToCart.isPending}
-        >
-          {addToCart.isPending ? (
-            <Spinner aria-hidden="true" role={undefined} />
-          ) : (
-            <ShoppingBagIcon />
-          )}
-          Add to cart
-        </Button>
+        <div className="flex gap-3">
+          <NativeSelect
+            aria-label="Quantity"
+            className="w-20 shrink-0 [&>select]:h-12"
+            value={quantity}
+            disabled={soldOut || room === 0}
+            onChange={(event) => setWanted(Number(event.target.value))}
+          >
+            {Array.from({ length: room || 1 }, (_, index) => (
+              <NativeSelectOption key={index + 1} value={index + 1}>
+                {index + 1}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <Button
+            size="lg"
+            className="flex-1"
+            onClick={onAdd}
+            disabled={soldOut || room === 0 || addToCart.isPending}
+            aria-busy={addToCart.isPending}
+          >
+            {addToCart.isPending ? (
+              <Spinner aria-hidden="true" role={undefined} />
+            ) : (
+              <ShoppingBagIcon />
+            )}
+            Add to cart
+          </Button>
+        </div>
         {error && (
           <p role="alert" className="text-sm font-medium text-destructive">
             {error}
@@ -132,7 +162,7 @@ function BuyBox({ product }) {
         )}
         {inCart > 0 && (
           <p className="text-sm text-muted-foreground">
-            {`You have ${inCart} of this in your cart. `}
+            {`You have ${inCart} of this in your cart${room === 0 ? ', the most you can order' : ''}. `}
             <Link to="/cart" className="font-medium text-primary underline underline-offset-4">
               View cart
             </Link>
@@ -143,13 +173,32 @@ function BuyBox({ product }) {
   );
 }
 
-function ProductSkeleton() {
+// `known` is what the list the shopper came from already said.
+function ProductSkeleton({ known }) {
   return (
     <div role="status" aria-label="Loading product" className="grid gap-10 md:grid-cols-2">
-      <Skeleton className="aspect-square rounded-2xl" />
+      {known ? (
+        <ProductImage src={known.image} alt="" className="rounded-2xl" />
+      ) : (
+        <Skeleton className="aspect-square rounded-2xl" />
+      )}
       <div className="space-y-4">
-        <Skeleton className="h-9 w-4/5" />
-        <Skeleton className="h-7 w-32" />
+        {known ? (
+          <>
+            <p className="font-heading text-3xl leading-tight font-bold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-4xl">
+              {known.title}
+            </p>
+            <p className="font-heading text-2xl font-semibold tabular-nums">
+              {known.minPrice !== known.maxPrice && 'From '}
+              {formatMoney(known.minPrice)}
+            </p>
+          </>
+        ) : (
+          <>
+            <Skeleton className="h-9 w-4/5" />
+            <Skeleton className="h-7 w-32" />
+          </>
+        )}
         <Skeleton className="h-11 w-3/5" />
         <Skeleton className="h-12 w-full" />
       </div>
@@ -211,8 +260,9 @@ function ProductDetails({ product }) {
 export default function ProductPage() {
   const { slug } = useParams();
   const { data: product, error, refetch } = useProduct(slug);
+  const known = useListedProduct(slug);
 
-  let content = <ProductSkeleton />;
+  let content = <ProductSkeleton known={known} />;
   // Hidden, deleted or never there: the API does not say which. Also when the
   // page was open and the product was hidden since.
   if (error?.status === 404 || error?.status === 400) {

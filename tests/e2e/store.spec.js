@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fillLogin } from './helpers';
+import { changeDemoData, fillLogin } from './helpers';
 
 const titles = (page) => page.getByRole('main').getByRole('listitem').getByRole('heading');
 // The radio itself is invisible; people press its label.
@@ -65,6 +65,11 @@ test('pages, and lists with nothing in them', async ({ page }) => {
   await expect(page.getByText('Nothing matches these filters')).toBeVisible();
   await page.goto('/products?category=hats');
   await expect(page.getByText('We do not have that category')).toBeVisible();
+  await changeDemoData(page, (db) => {
+    db.categories.push({ _id: 'f'.repeat(24), name: 'Scarves', slug: 'scarves', isActive: true });
+  });
+  await page.goto('/products?category=scarves');
+  await expect(page.getByText('No products in this category yet')).toBeVisible();
   // Values the API would refuse.
   await page.goto('/products?page=x&sort=password&minPrice=-5&category=Not%20A%20Slug');
   await expect(titles(page)).toHaveCount(12);
@@ -138,4 +143,18 @@ test('an unknown product and a failed load', async ({ page }) => {
   await page.evaluate(() => window.restoreFetch());
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('button', { name: 'Add to cart' })).toBeVisible();
+});
+
+test('a category the store removed leaves an open page', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the category menu is for wide screens');
+  await page.clock.install();
+  await page.goto('/products');
+  const menu = page.getByRole('navigation', { name: 'Products' });
+  await expect(menu.getByRole('link', { name: 'Heels' })).toBeVisible();
+  await changeDemoData(page, (db) => {
+    db.categories.find(({ name }) => name === 'Heels').isActive = false;
+  });
+  await page.clock.fastForward(11_000);
+  await menu.getByRole('link', { name: 'Dresses' }).click();
+  await expect(menu.getByRole('link', { name: 'Heels' })).toBeHidden();
 });

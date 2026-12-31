@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { FormDialog } from '@/components/shared/dialogs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { AddressForm } from '@/features/account/address-form';
 import { AddressText } from '@/features/account/address-text';
 import { MAX_ADDRESSES } from '@/features/account/schemas';
@@ -36,14 +37,19 @@ function AddressOption({ address, checked, isCovered, onChoose }) {
 
 export function AddressSection({ addresses, selectedId, onSelect, problem, user }) {
   const [adding, setAdding] = useState(false);
-  const isFull = addresses.length >= MAX_ADDRESSES;
+  const isFull = addresses?.length >= MAX_ADDRESSES;
   const { data: delivery } = useDeliveryGovernorates();
   const isCovered = ({ governorate }) =>
     !delivery || delivery.some((item) => item.governorate === governorate);
 
   return (
     <Section title="Where should we deliver?">
-      {addresses.length === 0 ? (
+      {!addresses ? (
+        <div role="status" aria-label="Loading addresses" className="grid gap-3 sm:grid-cols-2">
+          <Skeleton className="h-28 rounded-lg" />
+          <Skeleton className="h-28 rounded-lg" />
+        </div>
+      ) : addresses.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           Add an address first. The delivery fee depends on your governorate.
         </p>
@@ -66,7 +72,7 @@ export function AddressSection({ addresses, selectedId, onSelect, problem, user 
           Choose another address, or add one in another governorate.
         </ProblemText>
       )}
-      {!isFull && (
+      {addresses && !isFull && (
         <Button
           variant={addresses.length === 0 ? 'default' : 'outline'}
           className="mt-4"

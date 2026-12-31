@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatMoney } from '@/lib/format';
+import { usePrefetchProduct } from './api';
 import { ProductImage } from './product-image';
 
 const grid =
@@ -10,6 +11,7 @@ const grid =
 
 function ProductCard({ product, headingLevel: Heading }) {
   const { title, slug, image, minPrice, maxPrice, inStock } = product;
+  const prefetch = usePrefetchProduct();
   return (
     <li className="group relative flex flex-col gap-3">
       <div className="relative overflow-hidden rounded-xl">
@@ -31,6 +33,8 @@ function ProductCard({ product, headingLevel: Heading }) {
           {/* The link covers the whole card. */}
           <Link
             to={`/products/${slug}`}
+            onPointerEnter={() => prefetch(slug)}
+            onFocus={() => prefetch(slug)}
             className="rounded-xl outline-none group-hover:underline group-hover:underline-offset-4 after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring"
           >
             {title}
