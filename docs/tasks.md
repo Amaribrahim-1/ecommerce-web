@@ -10,7 +10,7 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 | [x] | F2 Store and cart | Phase 3, P4-T02, P4-T03 | ready |
 | [x] | F3 Dashboard: catalog and administration | P2-T05, P2-T10, Phase 3, P4-T01 | ready |
 | [x] | F4 Checkout and customer orders | P4-T05, P4-T06, Phase 5 | ready |
-| [ ] | F5 Dashboard: coupons, orders, reports | P4-T04, Phase 6, P7-T02 to P7-T04 | ready |
+| [x] | F5 Dashboard: coupons, orders, reports | P4-T04, Phase 6, P7-T02 to P7-T04 | ready |
 
 ---
 
@@ -81,9 +81,4 @@ Five large tasks, in order. F1 to F3 use endpoints that already exist. F4 and F5
 - No mock is left for an endpoint that exists.
 - `api-gaps.md` has no open row that breaks a screen.
 
-**State (2026-12-31):** everything is built and uses the real API, returns included. Lint, unit and end-to-end tests pass on the demo API, where the return screens were also looked at on phone and desktop width. No row in `api-gaps.md` breaks a screen.
-
-Checked on the real API as an admin, before Phase 6 ended: coupons, the audit log by order changes, the order queue, and an order from placed to delivered. Checked there after it, with normal settings: a customer places and cancels an order, and gets `403` for every staff request. The sales summary and the low-stock report were checked on the real backend code with a temporary database.
-
-Left:
-- **`npm run check:real`, once.** It covers mark-paid, staff cancel from packing with a coupon, two tabs on one order, a refused and a refunded return, the audit log and all three staff roles. It has not run on the real API yet: the admin login in `.env.check.local` was refused. Tick F5 after it passes.
+**State (2026-12-31):** done. Everything uses the real API, returns included. Lint, unit and end-to-end tests pass on the demo API, where the return screens were also looked at on phone and desktop width. `npm run check:real` passes on the real API: two orders, a refused and a refunded return, the audit log and all three staff roles. No row in `api-gaps.md` breaks a screen.
