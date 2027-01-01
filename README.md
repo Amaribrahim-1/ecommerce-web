@@ -2,6 +2,8 @@
 
 The frontend of an e-commerce learning project: a clothes store for customers, and a dashboard for the people who run it.
 
+**Live:** [ecommerce-web-rho-nine.vercel.app](https://ecommerce-web-rho-nine.vercel.app). The server is on a free plan, so the first page can take about a minute to load.
+
 **This frontend was built with AI.** Claude (Anthropic) made the design, the code, the tests and this file. The backend is a separate project, [ecommerce-api](https://github.com/Amaribrahim-1/ecommerce-api) (Node.js, Express, MongoDB). Its owner built it to learn backend development, with Claude as mentor and co-writer. This side exists so that the API has a real client.
 
 ![The home page of the store](docs/screenshots/store-home.png)
